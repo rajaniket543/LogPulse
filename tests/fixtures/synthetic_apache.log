@@ -1,0 +1,132 @@
+[Tue Nov 14 22:13:20 2023] [notice] jk2_init() Found child 0 in scoreboard slot 0
+[Tue Nov 14 22:13:50 2023] [notice] jk2_init() Found child 1 in scoreboard slot 1
+[Tue Nov 14 22:14:20 2023] [notice] jk2_init() Found child 2 in scoreboard slot 2
+[Tue Nov 14 22:15:20 2023] [notice] jk2_init() Found child 3 in scoreboard slot 3
+[Tue Nov 14 22:15:50 2023] [notice] jk2_init() Found child 4 in scoreboard slot 4
+[Tue Nov 14 22:16:20 2023] [notice] jk2_init() Found child 5 in scoreboard slot 5
+[Tue Nov 14 22:17:20 2023] [notice] jk2_init() Found child 6 in scoreboard slot 6
+[Tue Nov 14 22:17:40 2023] [notice] jk2_init() Found child 7 in scoreboard slot 7
+[Tue Nov 14 22:18:00 2023] [notice] jk2_init() Found child 8 in scoreboard slot 8
+[Tue Nov 14 22:18:20 2023] [notice] jk2_init() Found child 9 in scoreboard slot 0
+[Tue Nov 14 22:18:40 2023] [notice] jk2_init() Found child 10 in scoreboard slot 1
+[Tue Nov 14 22:19:00 2023] [notice] jk2_init() Found child 11 in scoreboard slot 2
+[Tue Nov 14 22:19:20 2023] [notice] jk2_init() Found child 12 in scoreboard slot 3
+[Tue Nov 14 22:19:40 2023] [notice] jk2_init() Found child 13 in scoreboard slot 4
+[Tue Nov 14 22:20:00 2023] [notice] jk2_init() Found child 14 in scoreboard slot 5
+[Tue Nov 14 22:20:20 2023] [notice] jk2_init() Found child 15 in scoreboard slot 6
+[Tue Nov 14 22:20:40 2023] [notice] jk2_init() Found child 16 in scoreboard slot 7
+[Tue Nov 14 22:21:00 2023] [notice] jk2_init() Found child 17 in scoreboard slot 8
+[Tue Nov 14 22:21:20 2023] [notice] jk2_init() Found child 18 in scoreboard slot 0
+[Tue Nov 14 22:21:50 2023] [notice] jk2_init() Found child 19 in scoreboard slot 1
+[Tue Nov 14 22:22:20 2023] [notice] jk2_init() Found child 20 in scoreboard slot 2
+[Tue Nov 14 22:23:20 2023] [notice] jk2_init() Found child 21 in scoreboard slot 3
+[Tue Nov 14 22:23:40 2023] [notice] jk2_init() Found child 22 in scoreboard slot 4
+[Tue Nov 14 22:24:00 2023] [notice] jk2_init() Found child 23 in scoreboard slot 5
+[Tue Nov 14 22:24:20 2023] [notice] jk2_init() Found child 24 in scoreboard slot 6
+[Tue Nov 14 22:25:20 2023] [notice] jk2_init() Found child 25 in scoreboard slot 7
+[Tue Nov 14 22:25:40 2023] [notice] jk2_init() Found child 26 in scoreboard slot 8
+[Tue Nov 14 22:26:00 2023] [notice] jk2_init() Found child 27 in scoreboard slot 0
+[Tue Nov 14 22:26:20 2023] [notice] jk2_init() Found child 28 in scoreboard slot 1
+[Tue Nov 14 22:26:40 2023] [notice] jk2_init() Found child 29 in scoreboard slot 2
+[Tue Nov 14 22:27:00 2023] [notice] jk2_init() Found child 30 in scoreboard slot 3
+[Tue Nov 14 22:27:20 2023] [notice] jk2_init() Found child 31 in scoreboard slot 4
+[Tue Nov 14 22:28:20 2023] [notice] jk2_init() Found child 32 in scoreboard slot 5
+[Tue Nov 14 22:28:40 2023] [notice] jk2_init() Found child 33 in scoreboard slot 6
+[Tue Nov 14 22:29:00 2023] [notice] jk2_init() Found child 34 in scoreboard slot 7
+[Tue Nov 14 22:29:20 2023] [notice] jk2_init() Found child 35 in scoreboard slot 8
+[Tue Nov 14 22:29:50 2023] [notice] jk2_init() Found child 36 in scoreboard slot 0
+[Tue Nov 14 22:30:20 2023] [notice] jk2_init() Found child 37 in scoreboard slot 1
+[Tue Nov 14 22:30:50 2023] [notice] jk2_init() Found child 38 in scoreboard slot 2
+[Tue Nov 14 22:31:20 2023] [notice] jk2_init() Found child 39 in scoreboard slot 3
+[Tue Nov 14 22:31:26 2023] [error] mod_jk child workerEnv in error state 5
+[Tue Nov 14 22:31:33 2023] [error] mod_jk child workerEnv in error state 6
+[Tue Nov 14 22:31:40 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:31:46 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:31:53 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:32:00 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:32:06 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:32:13 2023] [error] mod_jk child workerEnv in error state 5
+[Tue Nov 14 22:32:20 2023] [notice] jk2_init() Found child 48 in scoreboard slot 3
+[Tue Nov 14 22:32:26 2023] [notice] jk2_init() Found child 49 in scoreboard slot 4
+[Tue Nov 14 22:32:32 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:32:38 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:32:44 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:32:50 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:32:56 2023] [error] mod_jk child workerEnv in error state 5
+[Tue Nov 14 22:33:02 2023] [error] mod_jk child workerEnv in error state 6
+[Tue Nov 14 22:33:08 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:33:14 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:33:20 2023] [notice] jk2_init() Found child 58 in scoreboard slot 4
+[Tue Nov 14 22:33:26 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:33:33 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:33:40 2023] [error] mod_jk child workerEnv in error state 5
+[Tue Nov 14 22:33:46 2023] [error] mod_jk child workerEnv in error state 6
+[Tue Nov 14 22:33:53 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:34:00 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:34:06 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:34:13 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:34:20 2023] [notice] jk2_init() Found child 67 in scoreboard slot 4
+[Tue Nov 14 22:35:20 2023] [notice] jk2_init() Found child 68 in scoreboard slot 5
+[Tue Nov 14 22:36:20 2023] [notice] jk2_init() Found child 69 in scoreboard slot 6
+[Tue Nov 14 22:37:20 2023] [notice] jk2_init() Found child 70 in scoreboard slot 7
+[Tue Nov 14 22:37:40 2023] [notice] jk2_init() Found child 71 in scoreboard slot 8
+[Tue Nov 14 22:38:00 2023] [notice] jk2_init() Found child 72 in scoreboard slot 0
+[Tue Nov 14 22:38:20 2023] [notice] jk2_init() Found child 73 in scoreboard slot 1
+[Tue Nov 14 22:38:50 2023] [notice] jk2_init() Found child 74 in scoreboard slot 2
+[Tue Nov 14 22:39:20 2023] [notice] jk2_init() Found child 75 in scoreboard slot 3
+[Tue Nov 14 22:39:40 2023] [notice] jk2_init() Found child 76 in scoreboard slot 4
+[Tue Nov 14 22:40:00 2023] [notice] jk2_init() Found child 77 in scoreboard slot 5
+[Tue Nov 14 22:40:20 2023] [notice] jk2_init() Found child 78 in scoreboard slot 6
+[Tue Nov 14 22:41:20 2023] [notice] jk2_init() Found child 79 in scoreboard slot 7
+[Tue Nov 14 22:41:40 2023] [notice] jk2_init() Found child 80 in scoreboard slot 8
+[Tue Nov 14 22:42:00 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:42:20 2023] [notice] jk2_init() Found child 82 in scoreboard slot 1
+[Tue Nov 14 22:42:32 2023] [notice] jk2_init() Found child 83 in scoreboard slot 2
+[Tue Nov 14 22:42:44 2023] [notice] jk2_init() Found child 84 in scoreboard slot 3
+[Tue Nov 14 22:42:56 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:43:08 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:43:20 2023] [notice] jk2_init() Found child 87 in scoreboard slot 6
+[Tue Nov 14 22:43:32 2023] [notice] jk2_init() Found child 88 in scoreboard slot 7
+[Tue Nov 14 22:43:44 2023] [notice] jk2_init() Found child 89 in scoreboard slot 8
+[Tue Nov 14 22:43:56 2023] [error] mod_jk child workerEnv in error state 6
+[Tue Nov 14 22:44:08 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:44:20 2023] [notice] jk2_init() Found child 92 in scoreboard slot 2
+[Tue Nov 14 22:44:32 2023] [notice] jk2_init() Found child 93 in scoreboard slot 3
+[Tue Nov 14 22:44:44 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:44:56 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:45:08 2023] [error] mod_jk child workerEnv in error state 5
+[Tue Nov 14 22:45:20 2023] [notice] jk2_init() Found child 97 in scoreboard slot 7
+[Tue Nov 14 22:45:30 2023] [notice] jk2_init() Found child 98 in scoreboard slot 8
+[Tue Nov 14 22:45:40 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:45:50 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:46:00 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:46:10 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:46:20 2023] [notice] jk2_init() Found child 103 in scoreboard slot 4
+[Tue Nov 14 22:46:30 2023] [notice] jk2_init() Found child 104 in scoreboard slot 5
+[Tue Nov 14 22:46:40 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:46:50 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:47:00 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:47:10 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:47:20 2023] [notice] jk2_init() Found child 109 in scoreboard slot 1
+[Tue Nov 14 22:47:28 2023] [notice] jk2_init() Found child 110 in scoreboard slot 2
+[Tue Nov 14 22:47:37 2023] [error] mod_jk child workerEnv in error state 6
+[Tue Nov 14 22:47:45 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:47:54 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:48:02 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:48:11 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:48:20 2023] [notice] jk2_init() Found child 116 in scoreboard slot 8
+[Tue Nov 14 22:48:26 2023] [notice] jk2_init() Found child 117 in scoreboard slot 0
+[Tue Nov 14 22:48:33 2023] [notice] jk2_init() Found child 118 in scoreboard slot 1
+[Tue Nov 14 22:48:40 2023] [error] mod_jk child workerEnv in error state 0
+[Tue Nov 14 22:48:46 2023] [error] mod_jk child workerEnv in error state 1
+[Tue Nov 14 22:48:53 2023] [error] mod_jk child workerEnv in error state 2
+[Tue Nov 14 22:49:00 2023] [error] mod_jk child workerEnv in error state 3
+[Tue Nov 14 22:49:06 2023] [error] mod_jk child workerEnv in error state 4
+[Tue Nov 14 22:49:13 2023] [error] mod_jk child workerEnv in error state 5
+[Tue Nov 14 22:49:20 2023] [notice] jk2_init() Found child 125 in scoreboard slot 8
+[Tue Nov 14 22:49:50 2023] [notice] jk2_init() Found child 126 in scoreboard slot 0
+[Tue Nov 14 22:50:20 2023] [notice] jk2_init() Found child 127 in scoreboard slot 1
+[Tue Nov 14 22:51:20 2023] [notice] jk2_init() Found child 128 in scoreboard slot 2
+[Tue Nov 14 22:51:40 2023] [notice] jk2_init() Found child 129 in scoreboard slot 3
+[Tue Nov 14 22:52:00 2023] [notice] jk2_init() Found child 130 in scoreboard slot 4
+[Tue Nov 14 22:52:20 2023] [notice] jk2_init() Found child 131 in scoreboard slot 5

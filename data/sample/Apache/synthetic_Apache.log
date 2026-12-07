@@ -1,0 +1,8 @@
+[Tue Nov 14 22:13:20 2023] [notice] jk2_init() Found child 1 in scoreboard slot 1
+[Tue Nov 14 22:13:50 2023] [notice] workerEnv.init() ok /etc/httpd/conf/workers2.properties
+[Tue Nov 14 22:14:20 2023] [notice] jk2_init() Found child 2 in scoreboard slot 2
+[Tue Nov 14 22:14:50 2023] [error] mod_jk child workerEnv in error state 6
+[Tue Nov 14 22:15:20 2023] [notice] jk2_init() Found child 3 in scoreboard slot 3
+[Tue Nov 14 22:15:50 2023] [error] [client 10.0.0.4] Directory index forbidden by rule: /var/www/html/
+[Tue Nov 14 22:16:20 2023] [notice] jk2_init() Found child 4 in scoreboard slot 4
+[Tue Nov 14 22:16:50 2023] [notice] workerEnv.init() ok /etc/httpd/conf/workers2.properties

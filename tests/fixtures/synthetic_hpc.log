@@ -1,0 +1,132 @@
+100000 node-0 unix.hw status 1700000000 1 running 0
+100001 node-1 unix.hw status 1700000030 1 running 1
+100002 node-2 unix.hw status 1700000060 1 running 2
+100003 node-3 unix.hw status 1700000120 1 running 3
+100004 node-4 unix.hw status 1700000150 1 running 0
+100005 node-5 unix.hw status 1700000180 1 running 1
+100006 node-6 unix.hw status 1700000240 1 running 2
+100007 node-7 unix.hw status 1700000260 1 running 3
+100008 node-0 unix.hw status 1700000280 1 running 0
+100009 node-1 unix.hw status 1700000300 1 running 1
+100010 node-2 unix.hw status 1700000320 1 running 2
+100011 node-3 unix.hw status 1700000340 1 running 3
+100012 node-4 unix.hw status 1700000360 1 running 0
+100013 node-5 unix.hw status 1700000380 1 running 1
+100014 node-6 unix.hw status 1700000400 1 running 2
+100015 node-7 unix.hw status 1700000420 1 running 3
+100016 node-0 unix.hw status 1700000440 1 running 0
+100017 node-1 unix.hw status 1700000460 1 running 1
+100018 node-2 unix.hw status 1700000480 1 running 2
+100019 node-3 unix.hw status 1700000510 1 running 3
+100020 node-4 unix.hw status 1700000540 1 running 0
+100021 node-5 unix.hw status 1700000600 1 running 1
+100022 node-6 unix.hw status 1700000620 1 running 2
+100023 node-7 unix.hw status 1700000640 1 running 3
+100024 node-0 unix.hw status 1700000660 1 running 0
+100025 node-1 unix.hw status 1700000720 1 running 1
+100026 node-2 unix.hw status 1700000740 1 running 2
+100027 node-3 unix.hw status 1700000760 1 running 3
+100028 node-4 unix.hw status 1700000780 1 running 0
+100029 node-5 unix.hw status 1700000800 1 running 1
+100030 node-6 unix.hw status 1700000820 1 running 2
+100031 node-7 unix.hw status 1700000840 1 running 3
+100032 node-0 unix.hw status 1700000900 1 running 0
+100033 node-1 unix.hw status 1700000920 1 running 1
+100034 node-2 unix.hw status 1700000940 1 running 2
+100035 node-3 unix.hw status 1700000960 1 running 3
+100036 node-4 unix.hw status 1700000990 1 running 0
+100037 node-5 unix.hw status 1700001020 1 running 1
+100038 node-6 unix.hw status 1700001050 1 running 2
+100039 node-7 unix.hw status 1700001080 1 running 3
+100040 node-0 unix.hw state_change.unavailable 1700001086 1 Link error, component failed
+100041 node-1 unix.hw state_change.unavailable 1700001093 1 Link error, component failed
+100042 node-2 unix.hw state_change.unavailable 1700001100 1 Link error, component failed
+100043 node-3 unix.hw state_change.unavailable 1700001106 1 Link error, component failed
+100044 node-4 unix.hw state_change.unavailable 1700001113 1 Link error, component failed
+100045 node-5 unix.hw state_change.unavailable 1700001120 1 Link error, component failed
+100046 node-6 unix.hw state_change.unavailable 1700001126 1 Link error, component failed
+100047 node-7 unix.hw state_change.unavailable 1700001133 1 Link error, component failed
+100048 node-0 unix.hw status 1700001140 1 running 0
+100049 node-1 unix.hw status 1700001146 1 running 1
+100050 node-2 unix.hw state_change.unavailable 1700001152 1 Link error, component failed
+100051 node-3 unix.hw state_change.unavailable 1700001158 1 Link error, component failed
+100052 node-4 unix.hw state_change.unavailable 1700001164 1 Link error, component failed
+100053 node-5 unix.hw state_change.unavailable 1700001170 1 Link error, component failed
+100054 node-6 unix.hw state_change.unavailable 1700001176 1 Link error, component failed
+100055 node-7 unix.hw state_change.unavailable 1700001182 1 Link error, component failed
+100056 node-0 unix.hw state_change.unavailable 1700001188 1 Link error, component failed
+100057 node-1 unix.hw state_change.unavailable 1700001194 1 Link error, component failed
+100058 node-2 unix.hw status 1700001200 1 running 2
+100059 node-3 unix.hw state_change.unavailable 1700001206 1 Link error, component failed
+100060 node-4 unix.hw state_change.unavailable 1700001213 1 Link error, component failed
+100061 node-5 unix.hw state_change.unavailable 1700001220 1 Link error, component failed
+100062 node-6 unix.hw state_change.unavailable 1700001226 1 Link error, component failed
+100063 node-7 unix.hw state_change.unavailable 1700001233 1 Link error, component failed
+100064 node-0 unix.hw state_change.unavailable 1700001240 1 Link error, component failed
+100065 node-1 unix.hw state_change.unavailable 1700001246 1 Link error, component failed
+100066 node-2 unix.hw state_change.unavailable 1700001253 1 Link error, component failed
+100067 node-3 unix.hw status 1700001260 1 running 3
+100068 node-4 unix.hw status 1700001320 1 running 0
+100069 node-5 unix.hw status 1700001380 1 running 1
+100070 node-6 unix.hw status 1700001440 1 running 2
+100071 node-7 unix.hw status 1700001460 1 running 3
+100072 node-0 unix.hw status 1700001480 1 running 0
+100073 node-1 unix.hw status 1700001500 1 running 1
+100074 node-2 unix.hw status 1700001530 1 running 2
+100075 node-3 unix.hw status 1700001560 1 running 3
+100076 node-4 unix.hw status 1700001580 1 running 0
+100077 node-5 unix.hw status 1700001600 1 running 1
+100078 node-6 unix.hw status 1700001620 1 running 2
+100079 node-7 unix.hw status 1700001680 1 running 3
+100080 node-0 unix.hw status 1700001700 1 running 0
+100081 node-1 unix.hw state_change.unavailable 1700001720 1 Link error, component failed
+100082 node-2 unix.hw status 1700001740 1 running 2
+100083 node-3 unix.hw status 1700001752 1 running 3
+100084 node-4 unix.hw status 1700001764 1 running 0
+100085 node-5 unix.hw state_change.unavailable 1700001776 1 Link error, component failed
+100086 node-6 unix.hw state_change.unavailable 1700001788 1 Link error, component failed
+100087 node-7 unix.hw status 1700001800 1 running 3
+100088 node-0 unix.hw status 1700001812 1 running 0
+100089 node-1 unix.hw status 1700001824 1 running 1
+100090 node-2 unix.hw state_change.unavailable 1700001836 1 Link error, component failed
+100091 node-3 unix.hw state_change.unavailable 1700001848 1 Link error, component failed
+100092 node-4 unix.hw status 1700001860 1 running 0
+100093 node-5 unix.hw status 1700001872 1 running 1
+100094 node-6 unix.hw state_change.unavailable 1700001884 1 Link error, component failed
+100095 node-7 unix.hw state_change.unavailable 1700001896 1 Link error, component failed
+100096 node-0 unix.hw state_change.unavailable 1700001908 1 Link error, component failed
+100097 node-1 unix.hw status 1700001920 1 running 1
+100098 node-2 unix.hw status 1700001930 1 running 2
+100099 node-3 unix.hw state_change.unavailable 1700001940 1 Link error, component failed
+100100 node-4 unix.hw state_change.unavailable 1700001950 1 Link error, component failed
+100101 node-5 unix.hw state_change.unavailable 1700001960 1 Link error, component failed
+100102 node-6 unix.hw state_change.unavailable 1700001970 1 Link error, component failed
+100103 node-7 unix.hw status 1700001980 1 running 3
+100104 node-0 unix.hw status 1700001990 1 running 0
+100105 node-1 unix.hw state_change.unavailable 1700002000 1 Link error, component failed
+100106 node-2 unix.hw state_change.unavailable 1700002010 1 Link error, component failed
+100107 node-3 unix.hw state_change.unavailable 1700002020 1 Link error, component failed
+100108 node-4 unix.hw state_change.unavailable 1700002030 1 Link error, component failed
+100109 node-5 unix.hw status 1700002040 1 running 1
+100110 node-6 unix.hw status 1700002048 1 running 2
+100111 node-7 unix.hw state_change.unavailable 1700002057 1 Link error, component failed
+100112 node-0 unix.hw state_change.unavailable 1700002065 1 Link error, component failed
+100113 node-1 unix.hw state_change.unavailable 1700002074 1 Link error, component failed
+100114 node-2 unix.hw state_change.unavailable 1700002082 1 Link error, component failed
+100115 node-3 unix.hw state_change.unavailable 1700002091 1 Link error, component failed
+100116 node-4 unix.hw status 1700002100 1 running 0
+100117 node-5 unix.hw status 1700002106 1 running 1
+100118 node-6 unix.hw status 1700002113 1 running 2
+100119 node-7 unix.hw state_change.unavailable 1700002120 1 Link error, component failed
+100120 node-0 unix.hw state_change.unavailable 1700002126 1 Link error, component failed
+100121 node-1 unix.hw state_change.unavailable 1700002133 1 Link error, component failed
+100122 node-2 unix.hw state_change.unavailable 1700002140 1 Link error, component failed
+100123 node-3 unix.hw state_change.unavailable 1700002146 1 Link error, component failed
+100124 node-4 unix.hw state_change.unavailable 1700002153 1 Link error, component failed
+100125 node-5 unix.hw status 1700002160 1 running 1
+100126 node-6 unix.hw status 1700002190 1 running 2
+100127 node-7 unix.hw status 1700002220 1 running 3
+100128 node-0 unix.hw status 1700002280 1 running 0
+100129 node-1 unix.hw status 1700002300 1 running 1
+100130 node-2 unix.hw status 1700002320 1 running 2
+100131 node-3 unix.hw status 1700002340 1 running 3

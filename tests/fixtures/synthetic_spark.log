@@ -1,0 +1,132 @@
+23/11/14 22:13:20 INFO executor.Executor: Received request 0 from client 10.0.0.0
+23/11/14 22:13:50 INFO executor.Executor: Completed task 1 in 21 ms
+23/11/14 22:14:20 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:15:20 INFO executor.Executor: Received request 3 from client 10.0.0.3
+23/11/14 22:15:50 INFO executor.Executor: Completed task 4 in 24 ms
+23/11/14 22:16:20 INFO executor.Executor: Heartbeat ok, queue depth 1
+23/11/14 22:17:20 INFO executor.Executor: Received request 6 from client 10.0.0.6
+23/11/14 22:17:40 INFO executor.Executor: Completed task 7 in 27 ms
+23/11/14 22:18:00 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:18:20 INFO executor.Executor: Received request 9 from client 10.0.0.0
+23/11/14 22:18:40 INFO executor.Executor: Completed task 10 in 30 ms
+23/11/14 22:19:00 INFO executor.Executor: Heartbeat ok, queue depth 3
+23/11/14 22:19:20 INFO executor.Executor: Received request 12 from client 10.0.0.3
+23/11/14 22:19:40 INFO executor.Executor: Completed task 13 in 33 ms
+23/11/14 22:20:00 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:20:20 INFO executor.Executor: Received request 15 from client 10.0.0.6
+23/11/14 22:20:40 INFO executor.Executor: Completed task 16 in 21 ms
+23/11/14 22:21:00 INFO executor.Executor: Heartbeat ok, queue depth 1
+23/11/14 22:21:20 INFO executor.Executor: Received request 18 from client 10.0.0.0
+23/11/14 22:21:50 INFO executor.Executor: Completed task 19 in 24 ms
+23/11/14 22:22:20 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:23:20 INFO executor.Executor: Received request 21 from client 10.0.0.3
+23/11/14 22:23:40 INFO executor.Executor: Completed task 22 in 27 ms
+23/11/14 22:24:00 INFO executor.Executor: Heartbeat ok, queue depth 3
+23/11/14 22:24:20 INFO executor.Executor: Received request 24 from client 10.0.0.6
+23/11/14 22:25:20 INFO executor.Executor: Completed task 25 in 30 ms
+23/11/14 22:25:40 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:26:00 INFO executor.Executor: Received request 27 from client 10.0.0.0
+23/11/14 22:26:20 INFO executor.Executor: Completed task 28 in 33 ms
+23/11/14 22:26:40 INFO executor.Executor: Heartbeat ok, queue depth 1
+23/11/14 22:27:00 INFO executor.Executor: Received request 30 from client 10.0.0.3
+23/11/14 22:27:20 INFO executor.Executor: Completed task 31 in 21 ms
+23/11/14 22:28:20 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:28:40 INFO executor.Executor: Received request 33 from client 10.0.0.6
+23/11/14 22:29:00 INFO executor.Executor: Completed task 34 in 24 ms
+23/11/14 22:29:20 INFO executor.Executor: Heartbeat ok, queue depth 3
+23/11/14 22:29:50 INFO executor.Executor: Received request 36 from client 10.0.0.0
+23/11/14 22:30:20 INFO executor.Executor: Completed task 37 in 27 ms
+23/11/14 22:30:50 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:31:20 INFO executor.Executor: Received request 39 from client 10.0.0.3
+23/11/14 22:31:26 ERROR executor.Executor: Timeout waiting for response from node 0
+23/11/14 22:31:33 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:31:40 ERROR executor.Executor: Timeout waiting for response from node 2
+23/11/14 22:31:46 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:31:53 ERROR executor.Executor: Timeout waiting for response from node 4
+23/11/14 22:32:00 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:32:06 ERROR executor.Executor: Timeout waiting for response from node 1
+23/11/14 22:32:13 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:32:20 INFO executor.Executor: Received request 48 from client 10.0.0.3
+23/11/14 22:32:26 INFO executor.Executor: Completed task 49 in 24 ms
+23/11/14 22:32:32 ERROR executor.Executor: Timeout waiting for response from node 0
+23/11/14 22:32:38 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:32:44 ERROR executor.Executor: Timeout waiting for response from node 2
+23/11/14 22:32:50 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:32:56 ERROR executor.Executor: Timeout waiting for response from node 4
+23/11/14 22:33:02 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:33:08 ERROR executor.Executor: Timeout waiting for response from node 1
+23/11/14 22:33:14 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:33:20 INFO executor.Executor: Completed task 58 in 33 ms
+23/11/14 22:33:26 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:33:33 ERROR executor.Executor: Timeout waiting for response from node 0
+23/11/14 22:33:40 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:33:46 ERROR executor.Executor: Timeout waiting for response from node 2
+23/11/14 22:33:53 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:34:00 ERROR executor.Executor: Timeout waiting for response from node 4
+23/11/14 22:34:06 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:34:13 ERROR executor.Executor: Timeout waiting for response from node 1
+23/11/14 22:34:20 INFO executor.Executor: Completed task 67 in 27 ms
+23/11/14 22:35:20 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:36:20 INFO executor.Executor: Received request 69 from client 10.0.0.6
+23/11/14 22:37:20 INFO executor.Executor: Completed task 70 in 30 ms
+23/11/14 22:37:40 INFO executor.Executor: Heartbeat ok, queue depth 3
+23/11/14 22:38:00 INFO executor.Executor: Received request 72 from client 10.0.0.0
+23/11/14 22:38:20 INFO executor.Executor: Completed task 73 in 33 ms
+23/11/14 22:38:50 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:39:20 INFO executor.Executor: Received request 75 from client 10.0.0.3
+23/11/14 22:39:40 INFO executor.Executor: Completed task 76 in 21 ms
+23/11/14 22:40:00 INFO executor.Executor: Heartbeat ok, queue depth 1
+23/11/14 22:40:20 INFO executor.Executor: Received request 78 from client 10.0.0.6
+23/11/14 22:41:20 INFO executor.Executor: Completed task 79 in 24 ms
+23/11/14 22:41:40 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:42:00 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:42:20 INFO executor.Executor: Completed task 82 in 27 ms
+23/11/14 22:42:32 INFO executor.Executor: Heartbeat ok, queue depth 3
+23/11/14 22:42:44 INFO executor.Executor: Received request 84 from client 10.0.0.3
+23/11/14 22:42:56 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:43:08 ERROR executor.Executor: Timeout waiting for response from node 1
+23/11/14 22:43:20 INFO executor.Executor: Received request 87 from client 10.0.0.6
+23/11/14 22:43:32 INFO executor.Executor: Completed task 88 in 33 ms
+23/11/14 22:43:44 INFO executor.Executor: Heartbeat ok, queue depth 1
+23/11/14 22:43:56 ERROR executor.Executor: Timeout waiting for response from node 0
+23/11/14 22:44:08 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:44:20 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:44:32 INFO executor.Executor: Received request 93 from client 10.0.0.3
+23/11/14 22:44:44 ERROR executor.Executor: Timeout waiting for response from node 4
+23/11/14 22:44:56 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:45:08 ERROR executor.Executor: Timeout waiting for response from node 1
+23/11/14 22:45:20 INFO executor.Executor: Completed task 97 in 27 ms
+23/11/14 22:45:30 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:45:40 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:45:50 ERROR executor.Executor: Timeout waiting for response from node 0
+23/11/14 22:46:00 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:46:10 ERROR executor.Executor: Timeout waiting for response from node 2
+23/11/14 22:46:20 INFO executor.Executor: Completed task 103 in 33 ms
+23/11/14 22:46:30 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:46:40 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:46:50 ERROR executor.Executor: Timeout waiting for response from node 1
+23/11/14 22:47:00 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:47:10 ERROR executor.Executor: Timeout waiting for response from node 3
+23/11/14 22:47:20 INFO executor.Executor: Completed task 109 in 24 ms
+23/11/14 22:47:28 INFO executor.Executor: Heartbeat ok, queue depth 2
+23/11/14 22:47:37 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:47:45 ERROR executor.Executor: Timeout waiting for response from node 2
+23/11/14 22:47:54 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:48:02 ERROR executor.Executor: Timeout waiting for response from node 4
+23/11/14 22:48:11 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:48:20 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:48:26 INFO executor.Executor: Received request 117 from client 10.0.0.0
+23/11/14 22:48:33 INFO executor.Executor: Completed task 118 in 33 ms
+23/11/14 22:48:40 ERROR executor.Executor: Connection refused to worker 2, retry failed
+23/11/14 22:48:46 ERROR executor.Executor: Timeout waiting for response from node 0
+23/11/14 22:48:53 ERROR executor.Executor: Connection refused to worker 1, retry failed
+23/11/14 22:49:00 ERROR executor.Executor: Timeout waiting for response from node 2
+23/11/14 22:49:06 ERROR executor.Executor: Connection refused to worker 0, retry failed
+23/11/14 22:49:13 ERROR executor.Executor: Timeout waiting for response from node 4
+23/11/14 22:49:20 INFO executor.Executor: Heartbeat ok, queue depth 1
+23/11/14 22:49:50 INFO executor.Executor: Received request 126 from client 10.0.0.0
+23/11/14 22:50:20 INFO executor.Executor: Completed task 127 in 27 ms
+23/11/14 22:51:20 INFO executor.Executor: Heartbeat ok, queue depth 0
+23/11/14 22:51:40 INFO executor.Executor: Received request 129 from client 10.0.0.3
+23/11/14 22:52:00 INFO executor.Executor: Completed task 130 in 30 ms
+23/11/14 22:52:20 INFO executor.Executor: Heartbeat ok, queue depth 3
