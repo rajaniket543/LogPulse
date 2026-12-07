@@ -203,6 +203,45 @@ def write_demo(raw: Path) -> None:
         (folder / f"synthetic_{dataset}.log").write_text(render(fmt, events), encoding="utf-8")
 
 
+def vm_lifecycle_lines(start: float, number: int, slow: bool) -> list[tuple[float, str]]:
+    """One SYNTHETIC OpenStack VM from claim to network release."""
+    uuid = _uuid(500000 + number)
+    jitter = (number % 7) * 0.05
+    boot = 34.0 if slow else 13.0 + jitter
+    marks = [(0, "nova.compute.claims", "Attempting claim: memory 2048 MB"),
+             (0.6, "nova.virt.libvirt.driver", "Creating image"),
+             (boot, "nova.compute.manager", "VM Started (Lifecycle Event)"),
+             (boot + 6, "nova.compute.manager", "VM Resumed (Lifecycle Event)"),
+             (boot + 6.2, "nova.compute.manager", "Took 20.00 seconds to build instance."),
+             (boot + 14, "nova.compute.manager", "Terminating instance"),
+             (boot + 14.3, "nova.virt.libvirt.driver", "Instance destroyed successfully."),
+             (boot + 15.5 + jitter, "nova.compute.manager",
+              "Took 0.50 seconds to deallocate network for instance.")]
+    out = []
+    for offset, module, message in marks:
+        ts = start + offset
+        out.append((ts, f"nova-compute.log.synthetic {_t(ts, '%Y-%m-%d %H:%M:%S')}.{_ms(ts)} 2931 "
+                        f"INFO {module} [req-{_uuid(number)} - - - - -] [instance: {uuid}] {message}"))
+    return out
+
+
+def write_openstack_vms(raw: Path, normal: int = 240, abnormal: int = 40) -> None:
+    """SYNTHETIC OpenStack folder: two normal logs, one with two slow, labelled VMs."""
+    folder = raw / "OpenStack"
+    folder.mkdir(parents=True, exist_ok=True)
+    slow = {10, 25}
+    for name, first, count in (("synthetic_openstack_abnormal.log", 0, abnormal),
+                               ("synthetic_openstack_normal1.log", 100_000, normal),
+                               ("synthetic_openstack_normal2.log", 200_000, normal)):
+        lines = []
+        for i in range(count):
+            lines += vm_lifecycle_lines(BASE_EPOCH + first + i * 45, first + i,
+                                        "abnormal" in name and i in slow)
+        (folder / name).write_text("".join(f"{x}\n" for _, x in sorted(lines)), encoding="utf-8")
+    (folder / "anomaly_labels.txt").write_text(
+        "".join(f"{_uuid(500000 + i)}\n" for i in sorted(slow)))
+
+
 if __name__ == "__main__":
     for written in write_fixtures(Path(sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures")):
         print(written)

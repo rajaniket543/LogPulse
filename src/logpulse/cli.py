@@ -37,6 +37,11 @@ def _parser() -> argparse.ArgumentParser:
                      help="write the narrative with an LLM (sends evidence lines to the API)")
     run.add_argument("--force", action="store_true")
     sub.add_parser("demo", help="end-to-end run on generated SYNTHETIC data")
+    full = sub.add_parser("analyze", parents=[common], help="run the multi-agent analysis graph")
+    full.add_argument("--dataset", default="all")
+    full.add_argument("--force", action="store_true", help="re-parse from raw logs")
+    full.add_argument("--llm", action="store_true", help="allow an LLM to polish wording")
+    full.add_argument("--ask", help="a question for the Query Agent")
     return parser
 
 
@@ -98,6 +103,37 @@ def cmd_day1(cfg: Config, wanted: str) -> int:
     return 1 if failed else 0
 
 
+def cmd_analyze(cfg: Config, args: argparse.Namespace) -> int:
+    from .agents.supervisor import run_analysis
+    from .state import AnalysisState
+
+    found = discover(cfg.raw_dir)
+    cached = {p.parent.name for p in Path(cfg.reports_dir).glob("*/summary.json")}
+    if args.dataset == "all":
+        names = sorted(n for n in found if found[n].files) or sorted(cached)
+    else:
+        names = [canonical_name(args.dataset)]
+        if names[0] not in cached and not (names[0] in found and found[names[0]].files):
+            print(f"Dataset {names[0]} not found. Put its files in {cfg.raw_dir}/{names[0]}/")
+            return 1
+    failed = []
+    for name in names:
+        print(f"== analyze {name}")
+        state = AnalysisState(name, cfg.raw_dir, cfg.processed_dir, cfg.reports_dir,
+                              force=args.force, use_llm=args.llm, question=args.ask)
+        try:
+            state = run_analysis(state)
+        except Exception as error:  # one broken dataset must not stop the others
+            failed.append(name)
+            print(f"[{name}] FAILED: {type(error).__name__}: {error}")
+            traceback.print_exc()
+            continue
+        print(f"trace: {state.reports / 'agent_trace.md'}")
+        if state.query:
+            print(f"\nQ: {args.ask}\n{state.query.answer}")
+    return 1 if failed else 0
+
+
 def cmd_demo() -> int:
     from .synthetic import write_demo
 
@@ -123,6 +159,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.command == "datasets":
             show(verify(cfg.raw_dir))
             return 0
+        if args.command == "analyze":
+            return cmd_analyze(cfg, args)
         return cmd_list(cfg) if args.command == "list" else cmd_day1(cfg, args.dataset)
     except (ValueError, OSError) as error:
         print(f"error: {error}")

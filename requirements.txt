@@ -10,3 +10,8 @@ pytest
 drain3
 langgraph
 streamlit
+networkx
+plotly
+python-pptx
+# only for `make screenshots` (uses an installed Chrome)
+playwright
