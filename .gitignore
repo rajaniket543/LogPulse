@@ -13,6 +13,9 @@ reports/*/*
 !reports/*/report.md
 !reports/*/metrics.json
 !reports/*/agent_trace.md
+!reports/*/agent_trace.json
+!reports/*/analysis.json
+demo/bundle/
 !reports/*/charts/
 reports/*/charts/*
 !reports/*/charts/*.png

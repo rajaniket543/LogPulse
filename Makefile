@@ -3,7 +3,7 @@ export PYTHONPATH := src
 DATASET ?= all
 ARGS ?=
 
-.PHONY: setup test day1 demo-synthetic fixtures verify viewer viewer-static check-links
+.PHONY: setup test day1 demo-synthetic fixtures verify viewer viewer-static check-links analyze demo demo-bundle screenshots deck docker-demo
 
 # Creates .venv (reusing system packages), installs what the network allows, then
 # installs logpulse itself so that `python -m logpulse` works inside the venv.
@@ -30,10 +30,30 @@ verify:
 	$(PYTHON) -m logpulse datasets verify
 
 viewer:
-	$(PYTHON) -m streamlit run app/day1_viewer.py
+	$(PYTHON) -m streamlit run app/app.py
 
 viewer-static:
 	$(PYTHON) app/build_static.py
 
 check-links:
 	$(PYTHON) scripts/check_links.py
+
+analyze:
+	$(PYTHON) -m logpulse analyze --dataset $(DATASET) $(ARGS)
+
+demo-bundle:
+	$(PYTHON) scripts/make_bundle.py
+
+# offline demo from the slim bundle (built from your outputs if it is missing)
+demo:
+	@[ -d demo/bundle ] || $(PYTHON) scripts/make_bundle.py
+	LOGPULSE_BUNDLE=demo/bundle $(PYTHON) -m streamlit run app/app.py
+
+screenshots:
+	$(PYTHON) scripts/screenshots.py
+
+deck:
+	$(PYTHON) scripts/make_deck.py
+
+docker-demo: demo-bundle
+	docker compose up --build
