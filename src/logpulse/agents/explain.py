@@ -9,6 +9,7 @@ import pandas as pd
 from .. import evidence_graph, predict, recommend
 from ..artifacts import events_path, ref, save_json, summary_of
 from ..evidence import fetch_raw_lines
+from ..insights import vm_caveat
 from ..io import iter_events
 from ..state import AnalysisState, ExplanationResult
 from .base import Agent
@@ -153,6 +154,7 @@ class ExplanationAgent(Agent):
         result = load_json(state.processed / "vm_risk.json")
         vms = state.workspace["vms"]
         model = result["model"]
+        labelled_total = len(state.workspace["labelled"])
         out = []
         for number, row in enumerate((r for r in result["rows"] if r["alarm"]), 1):
             vm = vms[row["instance"]]
@@ -181,7 +183,6 @@ class ExplanationAgent(Agent):
                 "graph_path": [f"VM {row['instance'][:8]}", step, "nova-compute"],
                 "actions": recommend.actions([step, "nova-compute", "neutron vif"]),
                 "outcome": outcome, "correct": bool(row["exceeded"]),
-                "reliability": "Promising signal only: 4 labelled VMs, and the pattern was "
-                               "noticed by looking at them.",
+                "reliability": vm_caveat(labelled_total),
                 "labelled": row["labelled"]})
         return out

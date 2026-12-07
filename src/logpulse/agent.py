@@ -26,6 +26,7 @@ from .config import DATASET_DEFAULTS, Config
 from .datasets import is_sample_only
 from .discover import Dataset, discover, profile
 from .formats import BY_NAME, ParseContext, score_formats
+from .insights import vm_caveat
 from .io import EVENT_SUFFIX, SCHEMA_VERSION, iter_lines
 from .labels import load_labeler
 from .latency import LatencyBaseline
@@ -351,7 +352,7 @@ def node_lifecycle(state: PipelineState) -> None:
                      key=lambda r: (r["instance"] not in labelled, r["start"]))
     state.vm = {
         "percentile": result["percentile"], "limits": result["limits"],
-        "caveat": lifecycle.CAVEAT,
+        "caveat": vm_caveat(len(labelled)),
         "flagged": [{**{k: r[k] for k in ("instance", "source_file", "start", "exceeded",
                                           "build_s", "running_s", "delete_s", "total_s")},
                      "labelled": r["instance"] in labelled,
@@ -381,10 +382,11 @@ def _limitations(state: PipelineState) -> list[str]:
         out.append("BGL labels are per-line alert tags; a window counts as positive if it holds "
                    "any alert line.")
     if state.vm:
-        out.append("VM lifecycle timing: " + lifecycle.CAVEAT)
+        out.append("VM lifecycle timing: " + state.vm["caveat"])
     if state.parse["label_kind"] == "openstack_instance":
-        out.append("OpenStack labels name 4 VM instances, so there are very few positive windows "
-                   "and the scores are statistically weak. The abnormal log is older than the "
+        count = len(load_labeler(state.dataset).instances)
+        out.append(f"OpenStack labels name {count} VM instances, so there are very few positive "
+                   "windows and the scores are statistically weak. The abnormal log is older than the "
                    "normal logs used for fitting.")
     unverified = [f for f in state.profile["formats"] if not BY_NAME[f].verified]
     if unverified:

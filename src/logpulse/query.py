@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from .artifacts import load_json
+from .insights import forecast_verdict
 
 REF_RE = re.compile(r"[\w.\-]+\.log:\d+")
 
@@ -200,7 +201,7 @@ def forecast(store: Store, name: str, arg: str = "") -> dict[str, Any]:
                     f"- time-to-threshold ({trend}) right within {ttf['tolerance_windows']} "
                     f"windows: {ttf['correct_within_tolerance']} of {ttf['estimates']}, against "
                     f"{ttf['real_crossings']} real crossings",
-                    "This does not work well enough to schedule action on.", *rows], refs)
+                    forecast_verdict(data), *rows], refs)
 
 
 def compare(store: Store, name: str, arg: str = "") -> dict[str, Any]:

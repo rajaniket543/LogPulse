@@ -97,8 +97,13 @@ class RootCauseAgent(Agent):
                 "severity": e["severity"],
                 "ranking": evidence_graph.rank(components, int(e["start"]), usual)})
         majority = max(usual, key=usual.get) if usual else ""
-        validation: dict[str, Any] = {"windows": validate_windows(components, incidents, majority)} \
-            if state.detection.kind == "window_labels" else {}
+        validation: dict[str, Any] = {}
+        if state.detection.kind == "window_labels":
+            held = split_masks(windows)[1]
+            for key, chosen in (("windows", incidents),
+                                ("windows_fit", [i for i in incidents if fit[i["window"]]]),
+                                ("windows_test", [i for i in incidents if held[i["window"]]])):
+                validation[key] = validate_windows(components, chosen, majority)
         self.log(state, f"ranked components for {len(incidents)} incidents",
                  f"using only the {evidence_graph.LOOKBACK} windows ending at each incident's "
                  "first window", "evidence_graph.rank")

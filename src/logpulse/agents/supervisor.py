@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+from .. import exports
 from ..artifacts import load_json, save_json, summary_of
 from ..state import AnalysisState
 from .explain import ExplanationAgent
@@ -70,6 +71,7 @@ def run_analysis(state: AnalysisState) -> AnalysisState:
     else:  # pragma: no cover
         while (chosen := _supervise(state)) != "end":
             AGENTS[chosen]().run(state)
+    exports.run(state.reports_dir, state.processed_dir, state.dataset)
     state.write_trace()
     write_analysis(state)
     return state

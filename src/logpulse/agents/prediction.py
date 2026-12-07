@@ -6,6 +6,7 @@ import pandas as pd
 
 from .. import forecast, health, predict, vmrisk
 from ..artifacts import save_json
+from ..insights import vm_caveat
 from ..state import AnalysisState, PredictionResult
 from .base import Agent
 
@@ -65,7 +66,7 @@ class PredictionAgent(Agent):
         pd.DataFrame({"window": np.arange(len(windows)), "start": windows["start"],
                       "risk": np.round(result["risk"], 4), "alarm": result["alarm"],
                       "outcome": result["target"], "split": split,
-                      "errors": windows["errors"]}).to_parquet(
+                      "errors": windows["errors"], "raw": result["raw"]}).to_parquet(
             state.processed / "risk_windows.parquet", index=False)
         save_json(state.processed / "prediction.json", metrics)
 
@@ -107,7 +108,7 @@ class PredictionAgent(Agent):
                         "ended over the limit, median lead "
                         f"{'n/a' if lead is None else f'{lead:.1f} s'}",
                  "limits and survival curve learned from normal fit VMs only", "vmrisk.run")
-        self.log(state, f"against the 4 listed VMs: TP {against['tp']}, FP {against['fp']}, "
-                        f"FN {against['fn']}",
-                 "only 4 labelled VMs: a promising signal, not an accuracy claim", "vmrisk.run")
+        listed = len(ws["labelled"])
+        self.log(state, f"against the {listed} listed VMs: TP {against['tp']}, FP {against['fp']}, "
+                        f"FN {against['fn']}", vm_caveat(listed), "vmrisk.run")
         state.prediction = PredictionResult("vm_progress", slow["tp"] + slow["fp"], against)

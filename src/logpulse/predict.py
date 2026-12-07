@@ -144,6 +144,10 @@ class RiskModel:
         if 0 < truth.sum() < len(truth):
             self.calibrator = LogisticRegression().fit(self.raw(frame)[:, None], truth)
 
+    def slope(self) -> Optional[float]:
+        """Calibration slope; at or below zero it reverses the model's ranking."""
+        return None if self.calibrator is None else float(self.calibrator.coef_[0, 0])
+
     def risk(self, frame: pd.DataFrame) -> np.ndarray:
         score = self.raw(frame)
         if self.calibrator is None:
@@ -204,7 +208,9 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
             "validation_pr_auc": float(average_precision_score(y[val], risk[val])),
             "test_pr_auc": float(average_precision_score(y[test], risk[test])),
             "threshold": threshold, "test": binary_scores(y[test], risk[test] >= threshold),
-            "brier": float(brier_score_loss(y[test], risk[test]))}
+            "brier": float(brier_score_loss(y[test], risk[test])),
+            "calibration_slope": model.slope(),
+            "uncalibrated_test_pr_auc": float(average_precision_score(y[test], model.raw(x)[test]))}
     baseline = x[BASELINE_FEATURE].to_numpy()
     threshold = best_threshold(y[val], baseline[val])
     report["rolling error threshold (baseline)"] = {
@@ -220,7 +226,7 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
     quiet = test & ~positive
     rate = float(alarm[test].mean())
     return {
-        "model": chosen, "x": x, "usual": x[train_rows].median(), "risk": risk, "alarm": alarm,
+        "model": chosen, "raw": chosen.raw(x), "x": x, "usual": x[train_rows].median(), "risk": risk, "alarm": alarm,
         "target": y, "split": part, "positive": positive,
         "metrics": {
             "target": f"a labelled alert run starts within the next {horizon} windows",
@@ -282,6 +288,7 @@ def component_risk(components: pd.DataFrame, n: int, horizon: int = HORIZON) -> 
         "risk": pd.DataFrame({"window": np.tile(order, len(names)),
                               "component": np.repeat(names, n), "risk": risk}),
         "metrics": {"components": names, "test_rows": int(test.sum()),
+                    "calibration_slope": model.slope(),
                     "positives": int(y_all[test].sum()),
                     "pr_auc": float(average_precision_score(y_all[test], risk[test])),
                     "base_rate": float(y_all[test].mean()),

@@ -57,10 +57,13 @@ def rank(components: pd.DataFrame, anchor: int, usual: dict[str, float],
         early = 1 - (onset - start) / span
         expected = usual.get(r.component, 0.0) * (anchor - first + 1)
         lift = count / (expected + 1)
-        score = 0.4 * share + 0.3 * early + 0.3 * min(1.0, math.log1p(lift) / math.log(50))
+        parts = {"error_share": 0.4 * share, "earliness": 0.3 * early,
+                 "lift": 0.3 * min(1.0, math.log1p(lift) / math.log(50))}
+        score = sum(parts.values())
         rows.append({
             "component": r.component, "score": round(float(score), 3), "count": int(count),
             "metric": metric, "first_seen": float(onset),
+            "parts": {k: round(float(v), 3) for k, v in parts.items()},
             "why": f"{share:.0%} of {metric} in the lookback, first seen "
                    f"{onset - start:.0f} s after it began, {lift:.1f}x its usual level"})
     return sorted(rows, key=lambda x: (-x["score"], x["component"]))

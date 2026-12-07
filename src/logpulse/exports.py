@@ -1,0 +1,127 @@
+"""Small derived artifacts the story pages need. Reads processed data only; changes no result."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from . import evidence_graph, lifecycle, query, reflag
+from .artifacts import events_path, load_windows, save_json, summary_of
+from .config import Config
+from .evaluate_labeled import Z_GRID, split_masks
+from .io import epoch_seconds, iter_events
+from .latency import endpoints
+from .split import Split
+
+ENDPOINTS = 8
+QUESTIONS = ["What's with your logs?", "Top errors", "Which service is at risk?",
+             "What happens next?", "Why was it flagged?", "Show me the evidence",
+             "Compare datasets"]
+
+
+def detector(summary: dict[str, Any], processed: Path) -> None:
+    windows = load_windows(processed)
+    evaluation = summary["evaluation"]
+    params = evaluation.get("params") or {}
+    cfg = Config(**params)
+    fit = split_masks(windows)[0] if evaluation.get("mode") == "labeled" else None
+    frame, base = reflag.window_scores(windows, cfg, fit)
+    frame.to_parquet(processed / "window_scores.parquet", index=False)
+    save_json(processed / "detector.json", {
+        "baseline": base, "z_threshold": cfg.z_threshold, "consecutive_k": cfg.consecutive_k,
+        "min_events": cfg.min_events, "min_signals": cfg.min_signals, "tuning_z_grid": Z_GRID})
+
+
+def _split(summary: dict[str, Any]) -> Split:
+    data = dict(summary["split"])
+    data["fit_files"] = tuple(data.get("fit_files", ()))
+    return Split(**data)
+
+
+def latency(summary: dict[str, Any], processed: Path) -> None:
+    """Histogram of response times per endpoint, fit and held-out separately."""
+    known = summary["templates"]["latency"]["by_endpoint"]
+    if not known:
+        return
+    names = sorted(known, key=lambda n: -known[n][2])
+    names = [n for n in names if n][:ENDPOINTS]
+    split = _split(summary)
+    edges = np.logspace(-1, 4, 61)
+    counts = {n: {"fit": np.zeros(60, dtype=int), "held_out": np.zeros(60, dtype=int)}
+              for n in names}
+    for chunk in iter_events(events_path(processed), ["source_file", "ts", "message", "latency_ms"]):
+        chunk = chunk[chunk["latency_ms"].notna()]
+        if chunk.empty:
+            continue
+        endpoint = endpoints(chunk["message"])
+        fit = split.is_fit(chunk["source_file"], epoch_seconds(chunk["ts"]))
+        values = np.clip(chunk["latency_ms"].to_numpy(dtype=float), edges[0], edges[-1])
+        for name in names:
+            for part, mask in (("fit", fit), ("held_out", ~fit)):
+                counts[name][part] += np.histogram(values[(endpoint == name) & mask], edges)[0]
+    save_json(processed / "latency.json", {
+        "edges_ms": edges.tolist(),
+        "endpoints": [{"name": n, "median_ms": known[n][0], "p95_ms": known[n][1],
+                       "fit": counts[n]["fit"].tolist(),
+                       "held_out": counts[n]["held_out"].tolist()} for n in names]})
+
+
+def vm_steps(processed: Path) -> None:
+    """Lifecycle step offsets of every held-out VM, for the timeline picker."""
+    path = processed / "vm_lifecycle.csv"
+    if not path.is_file():
+        return
+    table = pd.read_csv(path)
+    held = set(table.loc[~table["fit"], "instance"])
+    out = []
+    for instance, vm in lifecycle.read_vms(events_path(processed), Config()).items():
+        if instance not in held:
+            continue
+        times = {int(n): ts for n, ts, _ in vm.lines}
+        origin = vm.marks.get("start", vm.first)
+        out.append({"instance": instance, "source_file": vm.source_file, "steps": [
+            {"step": name, "service": s["service"], "start_s": round(times[s["from_line"]] - origin, 2),
+             "seconds": round(s["seconds"], 2), "from_line": s["from_line"], "to_line": s["to_line"]}
+            for name, s in evidence_graph.vm_steps(vm).items()]})
+    save_json(processed / "vm_steps.json", out)
+
+
+def data_quality(processed: Path) -> None:
+    """How many ERROR/FATAL events are really lines of a stack trace."""
+    parts = []
+    for chunk in iter_events(events_path(processed),
+                             ["source_file", "ts", "pid", "level", "message"]):
+        parts.append(chunk[chunk["level"].isin(["ERROR", "FATAL"])])
+    errors = pd.concat(parts, ignore_index=True)
+    keys = ["source_file", "ts", "pid"]
+    heads = errors[errors["message"].str.startswith("Traceback (most recent", na=False)]
+    traces = heads[keys].drop_duplicates()
+    inside = errors.merge(traces, on=keys, how="inner") if len(traces) else errors.iloc[:0]
+    save_json(processed / "data_quality.json", {
+        "error_events": int(len(errors)), "stack_traces": int(len(traces)),
+        "error_events_in_stack_traces": int(len(inside))})
+
+
+def query_check(reports_dir: str, processed_dir: str, dataset: str) -> None:
+    """Do the example questions come back with citations? Correctness is not measured."""
+    store = query.Store(reports_dir, processed_dir)
+    rows = []
+    for question in QUESTIONS:
+        answer = query.ask(question, dataset, store)
+        rows.append({"question": question, "intent": answer["intent"],
+                     "citations": len(answer["citations"])})
+    save_json(Path(processed_dir) / dataset / "query_check.json", {
+        "questions": len(rows), "with_citations": sum(r["citations"] > 0 for r in rows),
+        "rows": rows, "correctness_measured": False})
+
+
+def run(reports_dir: str, processed_dir: str, dataset: str) -> None:
+    processed = Path(processed_dir) / dataset
+    summary = summary_of(Path(reports_dir) / dataset)
+    detector(summary, processed)
+    latency(summary, processed)
+    vm_steps(processed)
+    data_quality(processed)
+    query_check(reports_dir, processed_dir, dataset)
