@@ -1,0 +1,329 @@
+[
+ {
+  "step": 1,
+  "agent": "Supervisor",
+  "action": "start analysis of HDFS_v1",
+  "reason": "orchestrated with LangGraph",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 2,
+  "agent": "Supervisor",
+  "action": "route to Log Ingestion Agent",
+  "reason": "no ingestion result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 3,
+  "agent": "Log Ingestion Agent",
+  "action": "parser 'hdfs' for 1 file(s)",
+  "reason": "content match 1.00 on the first 2,000 lines, verified parser",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 4,
+  "agent": "Log Ingestion Agent",
+  "action": "window 300 s",
+  "reason": "time span about 135,842 s and 2,000 lines",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 5,
+  "agent": "Log Ingestion Agent",
+  "action": "detectors: robust z-score, EWMA, IsolationForest, Mann-Kendall trend",
+  "reason": "all available libraries",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 6,
+  "agent": "Log Ingestion Agent",
+  "action": "latency signals off",
+  "reason": "no response times in sample lines",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 7,
+  "agent": "Log Ingestion Agent",
+  "action": "synthetic failure injection",
+  "reason": "label source: none",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 8,
+  "agent": "Log Ingestion Agent",
+  "action": "keep parse result",
+  "reason": "100.00% of lines parsed with a timestamp >= 90%",
+  "tool": "day1.selfcheck",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 9,
+  "agent": "Log Ingestion Agent",
+  "action": "all data (no held-out part)",
+  "reason": "templates, latency baselines and thresholds use only the fit part",
+  "tool": "day1.split",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 10,
+  "agent": "Log Ingestion Agent",
+  "action": "parsed 2,000 of 2,000 lines",
+  "reason": "no usable cache, parsed from raw logs",
+  "tool": "day1.discover, day1.profile, day1.plan, day1.parse, day1.selfcheck, day1.split",
+  "outputs": {
+   "parse_rate": 1.0,
+   "formats": [
+    "hdfs"
+   ]
+  },
+  "seconds": 0.33,
+  "inputs": [
+   "data/raw"
+  ]
+ },
+ {
+  "step": 11,
+  "agent": "Supervisor",
+  "action": "route to Parsing and Enrichment Agent",
+  "reason": "no enrichment result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 12,
+  "agent": "Parsing and Enrichment Agent",
+  "action": "16 templates; 6 services and 0 dependency links",
+  "reason": "context added to every event",
+  "tool": "day1.templates, enrich.run",
+  "outputs": {
+   "events": 2000,
+   "node": 0,
+   "midplane": 0,
+   "job_id": 0,
+   "request_id": 0,
+   "instance_id": 0,
+   "version": 0
+  },
+  "seconds": 0.19,
+  "inputs": [
+   "events_parsed.parquet",
+   "events.parquet"
+  ]
+ },
+ {
+  "step": 13,
+  "agent": "Supervisor",
+  "action": "route to Anomaly Detection Agent",
+  "reason": "no detection result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 14,
+  "agent": "Anomaly Detection Agent",
+  "action": "454 windows of 5.0 min",
+  "reason": "305 contain events",
+  "tool": "day1.metrics",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 15,
+  "agent": "Anomaly Detection Agent",
+  "action": "categories: none",
+  "reason": "resource pressure before response time before error spike",
+  "tool": "day1.anomalies",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 16,
+  "agent": "Anomaly Detection Agent",
+  "action": "0 anomalies, 12 transient spikes, 0 trend warnings",
+  "reason": "ran the Day 1 detectors",
+  "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
+  "outputs": {},
+  "seconds": 1.07,
+  "inputs": [
+   "events.parquet",
+   "templates.csv"
+  ]
+ },
+ {
+  "step": 17,
+  "agent": "Supervisor",
+  "action": "route to Root Cause Agent",
+  "reason": "no rootcause result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 18,
+  "agent": "Root Cause Agent",
+  "action": "aggregated 659 window-component rows",
+  "reason": "ranking and prediction work from compact aggregates, not raw events",
+  "tool": "aggregate.aggregate",
+  "outputs": {},
+  "seconds": 0.04,
+  "inputs": []
+ },
+ {
+  "step": 19,
+  "agent": "Root Cause Agent",
+  "action": "ranked components for 3 incidents",
+  "reason": "using only the 4 windows ending at each incident's first window",
+  "tool": "evidence_graph.rank",
+  "outputs": {},
+  "seconds": 0.01,
+  "inputs": []
+ },
+ {
+  "step": 20,
+  "agent": "Root Cause Agent",
+  "action": "built 3 evidence graphs with cited lines",
+  "reason": "strongest incidents and every VM over a limit",
+  "tool": "evidence_graph.incident_graph",
+  "outputs": {},
+  "seconds": 0.01,
+  "inputs": []
+ },
+ {
+  "step": 21,
+  "agent": "Supervisor",
+  "action": "route to Correlation Agent",
+  "reason": "no correlation result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 22,
+  "agent": "Correlation Agent",
+  "action": "0 incident candidates, 0 with timelines",
+  "reason": "linked by ids within time gaps; routine warnings learned from training",
+  "tool": "correlate.correlate",
+  "outputs": {},
+  "seconds": 0.01,
+  "inputs": [
+   "enriched.parquet",
+   "templates.csv",
+   "windows.csv"
+  ]
+ },
+ {
+  "step": 23,
+  "agent": "Supervisor",
+  "action": "route to Failure Prediction Agent",
+  "reason": "no prediction result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 24,
+  "agent": "Failure Prediction Agent",
+  "action": "no model: risk patterns only",
+  "reason": "no labels and no VM lifecycles to learn from",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.02,
+  "inputs": [
+   "windows.csv",
+   "agg_components.parquet",
+   "correlations.json",
+   "rootcause.json"
+  ]
+ },
+ {
+  "step": 25,
+  "agent": "Failure Prediction Agent",
+  "action": "2 predictions ({'High': 0, 'Medium': 2, 'Low': 0}); 6 of 6 citations match their events",
+  "reason": "levels use thresholds from validation or training data only",
+  "tool": "explain.check_citations",
+  "outputs": {
+   "High": 0,
+   "Medium": 2,
+   "Low": 0
+  },
+  "seconds": 0.01,
+  "inputs": [
+   "windows.csv",
+   "agg_components.parquet",
+   "correlations.json",
+   "rootcause.json"
+  ]
+ },
+ {
+  "step": 26,
+  "agent": "Supervisor",
+  "action": "route to Recommendation Agent",
+  "reason": "no recommendation result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 27,
+  "agent": "Recommendation Agent",
+  "action": "2 recommendations from 1 playbook rules",
+  "reason": "a rule fires only when its trigger and evidence are present; nothing is executed",
+  "tool": "recommend.recommend",
+  "outputs": {
+   "rules": [
+    "new-messages"
+   ]
+  },
+  "seconds": 0.04,
+  "inputs": [
+   "predictions.json",
+   "rootcause.json",
+   "config/playbooks"
+  ]
+ },
+ {
+  "step": 28,
+  "agent": "Supervisor",
+  "action": "finish",
+  "reason": "every requested result is present",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ }
+]

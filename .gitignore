@@ -32,3 +32,5 @@ __pycache__/
 *.egg-info/
 build/
 .DS_Store
+# local copies of public Loghub samples used as a second raw folder
+data/sample/loghub_datasets/

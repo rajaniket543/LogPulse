@@ -25,13 +25,14 @@ JOB_RE = r"(?i)\bjob[ =:#]{0,2}(\d{2,})\b"
 VERSION_RE = r"(?i)\bversion[ :=]{1,2}v?(\d+(?:\.\d+)+)"
 MIDPLANE_RE = r"^(R\d\d-M\d)"
 COLUMNS = ["source_file", "line_no", "ts", "ts_source", "level", "component", "host_or_node",
-           "message", "template_id", "request_id"]
+           "message", "template_id", "request_id", "entity_id"]
 SCHEMA = pa.schema([("source_file", pa.string()), ("line_no", pa.int64()),
                     ("ts", pa.timestamp("us")), ("service", pa.string()),
                     ("severity", pa.int8()), ("environment", pa.string()), ("node", pa.string()),
                     ("midplane", pa.string()), ("job_id", pa.string()),
                     ("request_id", pa.string()), ("instance_id", pa.string()),
-                    ("version", pa.string()), ("template_id", pa.int32())])
+                    ("version", pa.string()), ("template_id", pa.int32()),
+                    ("entity_id", pa.string())])
 
 
 def enrich_chunk(chunk: pd.DataFrame, dataset: str) -> pd.DataFrame:
@@ -49,6 +50,7 @@ def enrich_chunk(chunk: pd.DataFrame, dataset: str) -> pd.DataFrame:
         "instance_id": instance[0].fillna(instance[1]),
         "version": message.str.extract(VERSION_RE, expand=False),
         "template_id": chunk["template_id"].astype("Int32"),
+        "entity_id": chunk["entity_id"],
     })
     return out
 

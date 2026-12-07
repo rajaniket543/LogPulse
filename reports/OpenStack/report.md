@@ -1,6 +1,6 @@
 # LogPulse Day 1 report: OpenStack
 
-OpenStack: 207,820 events from 207,820 of 207,820 lines, grouped into 56 templates and 3,864 windows of 1.0 min. No anomaly passed the corroboration rule. 13 transient spike(s) returned to baseline and were not counted as anomalies. 2 rising-trend warning(s) were raised, 0 followed by an anomaly.
+OpenStack: 207,636 events from 207,820 of 207,820 lines, grouped into 40 templates and 3,864 windows of 1.0 min. No anomaly passed the corroboration rule. 5 transient spike(s) returned to baseline and were not counted as anomalies. 2 rising-trend warning(s) were raised, 0 followed by an anomaly.
 
 Scenario tags: steady
 
@@ -13,22 +13,22 @@ OpenStack Nova cloud controller logs (the full download includes injected VM ano
 | item | value |
 |---|---|
 | lines processed / total | 207,820 / 207,820 (100.0%) |
-| events | 207,820 |
+| events | 207,636 |
 | parse rate | 100.00% |
 | removed by cleaning | 0 empty, 0 banner |
 | modified by cleaning | 0 control/ANSI, 128 whitespace |
-| levels | ERROR: 194, FATAL: 2, INFO: 204,506, WARN: 3,118 |
+| levels | ERROR: 10, FATAL: 2, INFO: 204,506, WARN: 3,118 |
 | top components | nova.osapi_compute.wsgi.server: 78,330, nova.virt.libvirt.imagecache: 45,298, nova.compute.manager: 24,784, nova.metadata.wsgi.server: 20,403, nova.compute.claims: 16,520, nova.virt.libvirt.driver: 10,336, nova.compute.resource_tracker: 6,956, nova.api.openstack.compute.server_external_events: 2,065 |
 | unparseable lines | 0 (0.00%) |
-| continuation lines folded | 0 |
+| continuation lines folded | 184 |
 | formats | openstack (verified) |
-| timestamp sources | parsed: 207,820 |
+| timestamp sources | parsed: 207,636 |
 | time range | 2017-05-14 19:39:00 to 2017-05-17 12:03:00 |
 | windows | 3,864 of 1.0 min |
-| templates | 56 (drain3) |
+| templates | 40 (drain3) |
 | components | 12 |
 | labels | lines naming an injected-anomaly VM instance are positive |
-| runtime / peak memory | 17.3 s / 1,272 MB |
+| runtime / peak memory | 25.7 s / 1,480 MB |
 
 ### Files
 
@@ -44,7 +44,7 @@ Counts of events by type. `resource_pressure` is a log keyword proxy for CPU/mem
 
 | event type | count |
 |---|---|
-| error | 198 |
+| error | 14 |
 | warning | 3,118 |
 | restart | 0 |
 | timeout | 0 |
@@ -57,13 +57,13 @@ Counts of events by type. `resource_pressure` is a log keyword proxy for CPU/mem
 
 | endpoint | requests | median ms | p95 ms |
 |---|---|---|---|
-| GET /v2/<id>/servers/detail | 56,358 | 264.6 | 365.6 |
+| GET /v2/<id>/servers/detail | 56,360 | 264.6 | 365.6 |
 | POST /v2/<id>/os-server-external-events | 3,446 | 92.6 | 106.1 |
 | GET /openstack/2013-10-17/vendor_data.json | 3,400 | 220.5 | 325.1 |
 | GET /openstack/2013-10-17/meta_data.json | 2,783 | 213.4 | 278.8 |
+| POST /v2/<id>/servers | 1,724 | 503.5 | 651.4 |
 | DELETE /v2/<id>/servers/<id> | 1,723 | 260.9 | 297.0 |
 | GET /v2/<id>/servers/<id> | 1,723 | 195.9 | 319.6 |
-| POST /v2/<id>/servers | 1,723 | 503.5 | 651.4 |
 | GET /openstack/2012-08-10/meta_data.json | 1,722 | 229.2 | 371.2 |
 | GET /openstack/2013-10-17 | 1,721 | 213.8 | 252.5 |
 | GET /openstack/2013-10-17/user_data | 1,594 | 215.2 | 264.3 |
@@ -76,9 +76,7 @@ Templates containing failure keywords, most frequent first.
 |---|---|---|---|---|
 | T24 | 2,064 | 0% | 2017-05-14 19:39:33.233000 | HTTP exception thrown: No instances found for any event |
 | T36 | 12 | 0% | 2017-05-14 19:51:01.501000 | couldn't obtain the vcpu count from domain id: <*>, exception: Requested operation is not valid: cpu affinity is not sup |
-| T48 | 8 | 100% | 2017-05-16 03:19:45.356000 | InvalidDiskInfo: Disk info file is invalid: qemu-img failed to execute on <*><*>/disk : Unexpected error while running c |
-| T47 | 8 | 100% | 2017-05-16 03:19:45.356000 | raise exception.InvalidDiskInfo(reason=msg) |
-| T56 | 2 | 100% | 2017-05-16 06:25:02.869000 | Unable to validate token: Failed to fetch token data from identity server |
+| T40 | 2 | 100% | 2017-05-16 06:25:02.869000 | Unable to validate token: Failed to fetch token data from identity server |
 
 ## Baselines and trends
 
@@ -86,8 +84,8 @@ All signals are **log-derived proxies**; no CPU, memory or request metrics are a
 
 | signal | median per window | first quarter mean | last quarter mean |
 |---|---|---|---|
-| volume | 135.000 | 19.083 | 102.514 |
-| error_rate | 0.000 | 0.000 | 0.001 |
+| volume | 135.000 | 19.083 | 102.419 |
+| error_rate | 0.000 | 0.000 | 0.000 |
 | warn_rate | 0.015 | 0.002 | 0.011 |
 | key_rate | 0.008 | 0.002 | 0.007 |
 | new_templates | 0.000 | 0.000 | 0.000 |
@@ -114,7 +112,7 @@ All signals are **log-derived proxies**; no CPU, memory or request metrics are a
 
 ## Anomalies
 
-0 anomaly episode(s); 13 transient spike(s) not counted. Confidence is a heuristic score, not a probability.
+0 anomaly episode(s); 5 transient spike(s) not counted. Confidence is a heuristic score, not a probability.
 
 | type | episodes |
 |---|---|
@@ -138,8 +136,8 @@ One window, one signal group, then back to baseline.
 - T6 x12: `Active base files: <*>`
 - T4 x12: `image <*> at (<*>): checking`
 - T5 x12: `image <*> at (<*>): in use: on this node <*> local, <*> on other nodes sharing this instance storage`
-- T54 x1: `Bad response code while validating token: <*>`
-- T55 x1: `Identity response: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML <*>//EN">`
+- T38 x1: `Bad response code while validating token: <*>`
+- T39 x1: `Identity response: <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML <*>//EN">`
 
 ```
 [E1] openstack_normal2.log:123316  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 06:25:03.044 25749 ERROR keystonemiddleware.auth_token [req-abcdb287-429c-40a5-8e79-d490d4fb7410 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] Bad response code while validating token: 503
@@ -147,40 +145,40 @@ One window, one signal group, then back to baseline.
 [E3] openstack_normal2.log:123343  nova-api.log.2017-05-17_12:02:19 2017-05-17 06:25:15.882 25740 INFO nova.osapi_compute.wsgi.server [req-619608b8-2fea-43bb-beb0-20c535932f6c d16a600c5e2a47fe98aee00ee4cb9743 e9746973ac574c6b8a9e8857f56a7608 - - -] 10.11.10.2 "GET /v2/e9746973ac574c6b8a9e8857f56a7608/servers/detail?all_tenants=True&changes-since=2017-05-17T12%3A15%3A11.716629%2B00%3A00&host=cp-1.slowvm1.tcloud-pg0.utah.cloudlab.us HTTP/1.1" status: 200 len: 23387 time: 4.1644719
 ```
 
-### 2017-05-16 03:19:00: error spike, driven by errors
+### 2017-05-17 03:31:00: response-time increase, driven by latency_ratio_p95
 
-- Window: 2017-05-16 03:19:00 to 2017-05-16 03:20:00
-- Above baseline: errors: baseline 0, observed 24; warns: baseline 2, observed 3; key_events: baseline 1, observed 4; error_rate: baseline 0, observed 0.153; warn_rate: baseline 0.015, observed 0.019; key_rate: baseline 0.008, observed 0.025; volume: baseline 135, observed 157; latency_ratio_p95: baseline 0.978, observed 1.001; slow_requests: baseline 3, observed 4
-- Components: oslo_service.periodic_task, nova.virt.libvirt.imagecache, nova.metadata.wsgi.server, nova.api.openstack.wsgi, nova.osapi_compute.wsgi.server
+- Window: 2017-05-17 03:31:00 to 2017-05-17 03:32:00
+- Above baseline: volume: baseline 135, observed 143; latency_ratio_p95: baseline 0.978, observed 2.16; slow_requests: baseline 3, observed 8
+- Components: nova.osapi_compute.wsgi.server, nova.metadata.wsgi.server, nova.virt.libvirt.imagecache, nova.api.openstack.wsgi
 - Top contributing templates:
-- T39 x8: `File "<*>", line <*>, in <*>`
-- T17 x6: `[instance: <*>] <*> <*>`
-- T37 x1: `Error during ComputeManager._run_image_cache_manager_pass`
-- T38 x1: `Traceback (most recent call last):`
-- T40 x1: `task(self, context)`
+- T2 x9: `[instance: <*>] VM <*> (Lifecycle Event)`
+- T3 x4: `[instance: <*>] During sync_power_state the instance has a pending task <*> Skip.`
+- T9 x4: `[instance: <*>] Instance <*> successfully.`
+- T10 x4: `[instance: <*>] Took <*> seconds to <*> the instance on the hypervisor.`
+- T1 x63: `<*> "GET <*> HTTP/<*>" status: <*> len: <*> time: <*>`
 
 ```
-[E4] openstack_normal1.log:27179  nova-compute.log.1.2017-05-16_13:55:31 2017-05-16 03:19:45.356 2931 ERROR oslo_service.periodic_task [req-addc1839-2ed5-4778-b57e-5854eb7b8b09 - - - - -] Error during ComputeManager._run_image_cache_manager_pass
-[E5] openstack_normal1.log:27196  nova-compute.log.1.2017-05-16_13:55:31 2017-05-16 03:19:45.356 2931 ERROR oslo_service.periodic_task     raise exception.InvalidDiskInfo(reason=msg)
-[E6] openstack_normal1.log:27197  nova-compute.log.1.2017-05-16_13:55:31 2017-05-16 03:19:45.356 2931 ERROR oslo_service.periodic_task InvalidDiskInfo: Disk info file is invalid: qemu-img failed to execute on /var/lib/nova/instances/16797a0f-32fb-494c-8f36-38588148c35d/disk : Unexpected error while running command.
+[E4] openstack_normal2.log:99824  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 03:31:16.927 25749 INFO nova.osapi_compute.wsgi.server [req-fe978395-081f-4e0d-8e2d-be05190ac8dd 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] 10.11.10.1 "DELETE /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers/27274c0e-481b-4097-9295-b17ddc36e22b HTTP/1.1" status: 204 len: 203 time: 1.2507939
+[E5] openstack_normal2.log:99827  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 03:31:17.861 25779 INFO nova.metadata.wsgi.server [req-75fbc6ed-e11e-475f-9dd5-ede218e96ce4 - - - - -] 10.11.27.206,10.11.10.1 "GET /latest/meta-data/block-device-mapping/ HTTP/1.1" status: 200 len: 124 time: 1.8698769
+[E6] openstack_normal2.log:99837  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 03:31:20.566 25746 INFO nova.api.openstack.wsgi [req-143573df-8c01-4bba-b3c2-95fda2d84f8f f7b8d1f1d4d44643b07fa10ca7d021fb e9746973ac574c6b8a9e8857f56a7608 - - -] HTTP exception thrown: No instances found for any event
 ```
 
-### 2017-05-16 16:30:00: error spike, driven by errors
+### 2017-05-17 02:26:00: response-time increase, driven by latency_ratio_p95
 
-- Window: 2017-05-16 16:30:00 to 2017-05-16 16:31:00
-- Above baseline: errors: baseline 0, observed 24; key_events: baseline 1, observed 3; error_rate: baseline 0, observed 0.161; key_rate: baseline 0.008, observed 0.02; volume: baseline 135, observed 149; latency_ratio_p95: baseline 0.978, observed 1.059; slow_requests: baseline 3, observed 5
-- Components: oslo_service.periodic_task, nova.osapi_compute.wsgi.server, nova.metadata.wsgi.server, nova.api.openstack.wsgi, nova.virt.libvirt.imagecache
+- Window: 2017-05-17 02:26:00 to 2017-05-17 02:27:00
+- Above baseline: key_events: baseline 1, observed 2; warn_rate: baseline 0.015, observed 0.017; key_rate: baseline 0.008, observed 0.017; latency_ratio_p95: baseline 0.978, observed 1.524; slow_requests: baseline 3, observed 7
+- Components: nova.metadata.wsgi.server, nova.osapi_compute.wsgi.server, nova.virt.libvirt.imagecache, nova.api.openstack.wsgi
 - Top contributing templates:
-- T39 x8: `File "<*>", line <*>, in <*>`
-- T29 x4: `[instance: <*>] <*> limit not specified, defaulting to unlimited`
-- T37 x1: `Error during ComputeManager._run_image_cache_manager_pass`
-- T38 x1: `Traceback (most recent call last):`
-- T40 x1: `task(self, context)`
+- T1 x53: `<*> "GET <*> HTTP/<*>" status: <*> len: <*> time: <*>`
+- T16 x2: `<*> "DELETE <*><*> HTTP/<*>" status: <*> len: <*> time: <*>`
+- T18 x2: `[instance: <*>] Deleting instance files <*>`
+- T19 x2: `[instance: <*>] Deletion of <*> complete`
+- T23 x2: `Removing base or swap file: <*>`
 
 ```
-[E7] openstack_normal2.log:10142  nova-compute.log.1.2017-05-17_12:02:35 2017-05-16 16:30:35.360 2931 ERROR oslo_service.periodic_task [req-addc1839-2ed5-4778-b57e-5854eb7b8b09 - - - - -] Error during ComputeManager._run_image_cache_manager_pass
-[E8] openstack_normal2.log:10159  nova-compute.log.1.2017-05-17_12:02:35 2017-05-16 16:30:35.360 2931 ERROR oslo_service.periodic_task     raise exception.InvalidDiskInfo(reason=msg)
-[E9] openstack_normal2.log:10160  nova-compute.log.1.2017-05-17_12:02:35 2017-05-16 16:30:35.360 2931 ERROR oslo_service.periodic_task InvalidDiskInfo: Disk info file is invalid: qemu-img failed to execute on /var/lib/nova/instances/daf38630-e1ca-42b1-8b71-4df078076a47/disk : Unexpected error while running command.
+[E7] openstack_normal2.log:91081  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 02:26:48.238 25783 INFO nova.metadata.wsgi.server [req-82b18ada-2e89-4164-ae0b-3578c4b06b21 - - - - -] 10.11.27.113,10.11.10.1 "GET /openstack/2013-10-17/vendor_data.json HTTP/1.1" status: 200 len: 124 time: 0.9556561
+[E8] openstack_normal2.log:91084  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 02:26:48.413 25749 INFO nova.osapi_compute.wsgi.server [req-913b24be-6b60-484f-a373-221f3f69b8c7 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] 10.11.10.1 "DELETE /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers/a3e5e3fd-2dc9-40f4-9bc7-63bb6a59ab24 HTTP/1.1" status: 204 len: 203 time: 0.7023971
+[E9] openstack_normal2.log:91099  nova-api.log.1.2017-05-17_12:02:19 2017-05-17 02:26:52.233 25746 INFO nova.osapi_compute.wsgi.server [req-9898f082-a084-4ec4-90c6-3abc9dd9c014 f7b8d1f1d4d44643b07fa10ca7d021fb e9746973ac574c6b8a9e8857f56a7608 - - -] 10.11.10.1 "POST /v2/e9746973ac574c6b8a9e8857f56a7608/os-server-external-events HTTP/1.1" status: 404 len: 296 time: 0.3303869
 ```
 
 ## Candidate early signals
@@ -206,9 +204,9 @@ These are candidates, not proven prediction; prediction and validation are Day 2
 - T29 x36: `[instance: <*>] <*> limit not specified, defaulting to unlimited`
 
 ```
-[E31] openstack_normal2.log:31345  nova-api.log.1.2017-05-17_12:02:19 2017-05-16 19:07:18.145 25749 INFO nova.osapi_compute.wsgi.server [req-8be149c4-1db3-4abf-9f6e-ffdb77f2a527 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] 10.11.10.1 "DELETE /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers/9cf3f0d6-60b7-4ca4-b34b-d556b3aaf086 HTTP/1.1" status: 204 len: 203 time: 0.4192569
-[E32] openstack_normal2.log:32374  nova-api.log.1.2017-05-17_12:02:19 2017-05-16 19:15:09.496 25749 INFO nova.osapi_compute.wsgi.server [req-2ebe7f39-1290-4c9e-8218-dec4adf104b2 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] 10.11.10.1 "POST /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers HTTP/1.1" status: 202 len: 733 time: 0.9174261
-[E33] openstack_normal2.log:32456  nova-api.log.1.2017-05-17_12:02:19 2017-05-16 19:15:40.178 25790 INFO nova.metadata.wsgi.server [req-e0d6b1d0-236b-4efc-aa5d-e5e20f746c63 - - - - -] 10.11.25.2,10.11.10.1 "GET /openstack/2013-10-17/meta_data.json HTTP/1.1" status: 200 len: 967 time: 0.5961380
+[E16] openstack_normal2.log:31345  nova-api.log.1.2017-05-17_12:02:19 2017-05-16 19:07:18.145 25749 INFO nova.osapi_compute.wsgi.server [req-8be149c4-1db3-4abf-9f6e-ffdb77f2a527 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] 10.11.10.1 "DELETE /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers/9cf3f0d6-60b7-4ca4-b34b-d556b3aaf086 HTTP/1.1" status: 204 len: 203 time: 0.4192569
+[E17] openstack_normal2.log:32374  nova-api.log.1.2017-05-17_12:02:19 2017-05-16 19:15:09.496 25749 INFO nova.osapi_compute.wsgi.server [req-2ebe7f39-1290-4c9e-8218-dec4adf104b2 113d3a99c3da401fbd62cc2caa5b96d2 54fadb412c4e40cdbaed9335e4c35a9e - - -] 10.11.10.1 "POST /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers HTTP/1.1" status: 202 len: 733 time: 0.9174261
+[E18] openstack_normal2.log:32456  nova-api.log.1.2017-05-17_12:02:19 2017-05-16 19:15:40.178 25790 INFO nova.metadata.wsgi.server [req-e0d6b1d0-236b-4efc-aa5d-e5e20f746c63 - - - - -] 10.11.25.2,10.11.10.1 "GET /openstack/2013-10-17/meta_data.json HTTP/1.1" status: 200 len: 967 time: 0.5961380
 ```
 
 ### W2: rising latency_ratio_p95 (no anomaly followed)
@@ -224,9 +222,9 @@ These are candidates, not proven prediction; prediction and validation are Day 2
 - T13 x11: `Total usable vcpus: <*>, total allocated vcpus: <*>`
 
 ```
-[E34] openstack_normal2.log:136317  nova-compute.log.2017-05-17_12:02:35 2017-05-17 11:44:00.621 2931 INFO nova.virt.libvirt.imagecache [req-addc1839-2ed5-4778-b57e-5854eb7b8b09 - - - - -] image 0673dd71-34c5-4fbb-86c4-40623fbe45b4 at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): checking
-[E35] openstack_normal2.log:136318  nova-compute.log.2017-05-17_12:02:35 2017-05-17 11:44:00.622 2931 INFO nova.virt.libvirt.imagecache [req-addc1839-2ed5-4778-b57e-5854eb7b8b09 - - - - -] image 0673dd71-34c5-4fbb-86c4-40623fbe45b4 at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): in use: on this node 1 local, 0 on other nodes sharing this instance storage
-[E36] openstack_normal2.log:136763  nova-api.log.2017-05-17_12:02:19 2017-05-17 11:55:01.004 25751 INFO nova.osapi_compute.wsgi.server [req-bf61e32a-7827-442f-85e3-708bfb56fc7d d16a600c5e2a47fe98aee00ee4cb9743 e9746973ac574c6b8a9e8857f56a7608 - - -] 10.11.10.1 "GET /v2/e9746973ac574c6b8a9e8857f56a7608/servers/detail?all_tenants=True&changes-since=2017-05-17T17%3A44%3A58.484989%2B00%3A00 HTTP/1.1" status: 200 len: 211 time: 1.0105650
+[E19] openstack_normal2.log:136317  nova-compute.log.2017-05-17_12:02:35 2017-05-17 11:44:00.621 2931 INFO nova.virt.libvirt.imagecache [req-addc1839-2ed5-4778-b57e-5854eb7b8b09 - - - - -] image 0673dd71-34c5-4fbb-86c4-40623fbe45b4 at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): checking
+[E20] openstack_normal2.log:136318  nova-compute.log.2017-05-17_12:02:35 2017-05-17 11:44:00.622 2931 INFO nova.virt.libvirt.imagecache [req-addc1839-2ed5-4778-b57e-5854eb7b8b09 - - - - -] image 0673dd71-34c5-4fbb-86c4-40623fbe45b4 at (/var/lib/nova/instances/_base/a489c868f0c37da93b76227c91bb03908ac0e742): in use: on this node 1 local, 0 on other nodes sharing this instance storage
+[E21] openstack_normal2.log:136763  nova-api.log.2017-05-17_12:02:19 2017-05-17 11:55:01.004 25751 INFO nova.osapi_compute.wsgi.server [req-bf61e32a-7827-442f-85e3-708bfb56fc7d d16a600c5e2a47fe98aee00ee4cb9743 e9746973ac574c6b8a9e8857f56a7608 - - -] 10.11.10.1 "GET /v2/e9746973ac574c6b8a9e8857f56a7608/servers/detail?all_tenants=True&changes-since=2017-05-17T17%3A44%3A58.484989%2B00%3A00 HTTP/1.1" status: 200 len: 211 time: 1.0105650
 ```
 
 ## Affected components
@@ -235,15 +233,15 @@ No component was implicated.
 
 ## VM-level results (primary OpenStack result)
 
-344 held-out VMs, 4 listed in anomaly_labels.txt. A VM is flagged by the window detector if an anomaly episode overlaps its lifetime, and by lifecycle timing if any phase exceeds its limit.
+343 held-out VMs, 4 listed in anomaly_labels.txt. A VM is flagged by the window detector if an anomaly episode overlaps its lifetime, and by lifecycle timing if any phase exceeds its limit.
 
 | method (VM level) | TP | FP | FN | TN | precision | recall | F1 | false positives, normal VMs in abnormal log | false positives, held-out normal VMs |
 |---|---|---|---|---|---|---|---|---|---|
-| window detector | 0 | 0 | 4 | 340 | n/a | 0.000 | 0.000 | 0 of 194 | 0 of 146 |
-| lifecycle timing | 4 | 11 | 0 | 329 | 0.267 | 1.000 | 0.421 | 4 of 194 | 7 of 146 |
-| flag every VM | 4 | 340 | 0 | 0 | 0.012 | 1.000 | 0.023 | all | all |
+| window detector | 0 | 0 | 4 | 339 | n/a | 0.000 | 0.000 | 0 of 194 | 0 of 145 |
+| lifecycle timing | 4 | 11 | 0 | 328 | 0.267 | 1.000 | 0.421 | 4 of 194 | 7 of 145 |
+| flag every VM | 4 | 339 | 0 | 0 | 0.012 | 1.000 | 0.023 | all | all |
 
-Lifecycle limits also flag 63 of 1725 fit VMs (in-sample).
+Lifecycle limits also flag 63 of 1726 fit VMs (in-sample).
 
 ## VM lifecycle timing
 
@@ -253,10 +251,10 @@ Limit per phase = p99 of normal fit VMs.
 
 | phase | normal VMs | median s | limit s | max s |
 |---|---|---|---|---|
-| build | 1,722 | 20.52 | 22.28 | 23.33 |
-| running | 1,723 | 7.56 | 8.40 | 8.92 |
-| delete | 1,723 | 1.50 | 1.73 | 2.34 |
-| total | 1,723 | 29.93 | 31.64 | 31865.87 |
+| build | 1,723 | 20.52 | 22.28 | 23.33 |
+| running | 1,724 | 7.56 | 8.40 | 8.92 |
+| delete | 1,724 | 1.50 | 1.73 | 2.34 |
+| total | 1,724 | 29.93 | 31.64 | 31865.87 |
 
 15 held-out VMs exceed a limit. All are in `vm_lifecycle.json`.
 
@@ -364,7 +362,7 @@ openstack_abnormal.log:10565  + 31.48 s  Took 0.48 seconds to deallocate network
 
 ## Validation (window level)
 
-Split: fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07.
+Split: fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:14; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:14.
 
 1,195 fit windows; 576 test windows, 7 positive. thresholds NOT tuned (no positive labels in the fit data): z>3.5, k=3, min events 3.
 

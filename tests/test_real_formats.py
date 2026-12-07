@@ -55,7 +55,9 @@ def test_bgl_severity_and_error_codes():
     assert (alert.label, alert.raw_label, alert.error_code) == (1, "KERNDTLB", "RAS.KERNEL")
 
 
-@pytest.mark.parametrize("dataset,name", [("OpenStack", "openstack"), ("BGL", "bgl")])
+@pytest.mark.parametrize("dataset,name", [("OpenStack", "openstack"), ("BGL", "bgl"),
+                                          ("HDFS", "hdfs"), ("Apache", "apache"),
+                                          ("Hadoop", "hadoop")])
 def test_whole_sample_matches_loghub_reference(dataset, name):
     log = SAMPLES / f"{dataset}_2k.log"
     reference = SAMPLES / f"{dataset}_2k.log_structured.csv"
@@ -70,10 +72,11 @@ def test_whole_sample_matches_loghub_reference(dataset, name):
         r = BY_NAME[name].parse(line, ctx)
         assert r is not None, line
         assert r.message.split() == row["Content"].split()
-        assert r.component == row["Component"]
+        if "Component" in row:
+            assert r.component == row["Component"]
         if dataset == "OpenStack":
             assert str(r.pid) == row["Pid"]
-        else:
+        elif dataset == "BGL":
             assert (r.raw_label, r.host_or_node) == (row["Label"], row["Node"])
             assert int(r.ts) == int(row["Timestamp"])
 

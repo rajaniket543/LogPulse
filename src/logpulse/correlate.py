@@ -20,7 +20,7 @@ from .evidence import fetch_raw_lines
 from .io import epoch_seconds, iter_events
 
 GAPS = {"instance_id": 300.0, "request_id": 120.0, "job_id": 600.0, "node": 600.0,
-        "midplane": 60.0}
+        "midplane": 60.0, "entity_id": 300.0}
 TIME_GAP = 60.0          # the baseline, and merging by template lift
 MAX_SPAN = 6 * 3600.0    # a candidate never grows longer than this
 BACKGROUND_S = 600.0     # a request id that lives longer is a periodic task, not one request
@@ -168,7 +168,7 @@ def _load(processed: Path, with_ids: bool, routine: set[int],
     labels = iter_events(events_path(processed), ["label"], 200_000)
     parts = []
     columns = ["source_file", "line_no", "ts", "service", "severity", "node", "midplane",
-               "job_id", "request_id", "instance_id", "template_id"]
+               "job_id", "request_id", "instance_id", "template_id", "entity_id"]
     for chunk, label in zip(iter_events(processed / "enriched.parquet", columns, 200_000), labels):
         severity = chunk["severity"].to_numpy()
         notable = (severity >= 3) | ((severity == 2)
@@ -215,6 +215,8 @@ def correlate(processed: Path, summary: dict[str, Any], raw_root: Optional[Path]
     result["settings"]["background_request_ids"] = len(background)
     groups = Groups(frame["time"].to_numpy())
     keys = ["instance_id", "request_id"] if with_ids else ["job_id", "node", "midplane"]
+    if not with_ids and frame["node"].isna().all():
+        keys = ["entity_id", "job_id"]  # block, container or client address
     links = link_by_keys(frame, groups, keys)
     lift = template_lift(train_pairs[["window", "template_id"]], max(1, int(fit.sum())))
     if not with_ids:  # ids already identify a VM; lift would join unrelated VMs

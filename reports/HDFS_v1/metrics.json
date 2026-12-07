@@ -1,0 +1,170 @@
+{
+ "dataset": "HDFS_v1",
+ "schema_version": 3,
+ "grid": {
+  "unit": "seconds",
+  "width": 300.0,
+  "n": 454,
+  "window": "5.0 min"
+ },
+ "time_range": [
+  "2008-11-09 20:35:00",
+  "2008-11-11 10:25:00"
+ ],
+ "levels": {
+  "INFO": 1920,
+  "WARN": 80
+ },
+ "components": {
+  "dfs.FSNamesystem": 659,
+  "dfs.DataNode$PacketResponder": 603,
+  "dfs.DataNode$DataXceiver": 454,
+  "dfs.FSDataset": 263,
+  "dfs.DataBlockScanner": 20,
+  "dfs.DataNode": 1
+ },
+ "n_components": 6,
+ "trends": {
+  "volume": {
+   "median": 5.0,
+   "first_quarter": 2.7079646017699117,
+   "last_quarter": 7.778761061946903
+  },
+  "error_rate": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "warn_rate": {
+   "median": 0.0,
+   "first_quarter": 0.12979351032448377,
+   "last_quarter": 0.02654867256637168
+  },
+  "key_rate": {
+   "median": 0.0,
+   "first_quarter": 0.12979351032448377,
+   "last_quarter": 0.02654867256637168
+  },
+  "new_templates": {
+   "median": 0.0,
+   "first_quarter": 0.08849557522123894,
+   "last_quarter": 0.035398230088495575
+  },
+  "restarts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "timeouts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "retries": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "connection_failures": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "slow_requests": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "resource_pressure": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  }
+ },
+ "transient_spikes": 12,
+ "evaluation": {
+  "mode": "synthetic",
+  "burst": {
+   "label": "synthetic",
+   "start": "2008-11-10 15:30:00",
+   "windows": 3,
+   "errors_added_per_window": 30,
+   "detected": true,
+   "delay_windows": 0
+  },
+  "ramp": {
+   "label": "synthetic",
+   "start": "2008-11-11 00:55:00",
+   "windows": 24,
+   "peak_errors_added": 30,
+   "detected_as_anomaly": true,
+   "windows_before_peak_detected": 21,
+   "early_warning": false,
+   "early_warning_lead_windows": null,
+   "early_warning_lead": null
+  },
+  "control_anomalies": 0,
+  "injected_events": 465
+ },
+ "runtime": {
+  "seconds": 1.0,
+  "peak_memory_mb": 297
+ },
+ "split": {
+  "kind": "all",
+  "cutoff": null,
+  "fit_files": [],
+  "partial_file": null,
+  "description": "all data (no held-out part)"
+ },
+ "parse": {
+  "lines_processed": 2000,
+  "lines_total": 2000,
+  "events": 2000,
+  "parse_rate": 1.0,
+  "unparsed": 0,
+  "cleaning": {
+   "removed_empty": 0,
+   "removed_banner": 0,
+   "cleaned_control": 0,
+   "cleaned_whitespace": 5
+  },
+  "label_kind": "none",
+  "file_ranges": {
+   "HDFS_2k.log": [
+    "2008-11-09 20:36:15",
+    "2008-11-11 10:20:17"
+   ]
+  }
+ },
+ "templates": {
+  "engine": "drain3",
+  "templates": 16,
+  "key_event_templates": 1,
+  "event_types": {
+   "error": 0,
+   "warning": 80,
+   "restart": 0,
+   "timeout": 0,
+   "retry": 0,
+   "connection_failure": 0,
+   "slow_request": 0,
+   "resource_pressure": 0
+  }
+ },
+ "anomalies": {
+  "total": 0,
+  "by_type": {
+   "error spike": 0,
+   "response-time increase": 0,
+   "resource-pressure (proxy)": 0,
+   "volume/novelty change": 0
+  }
+ },
+ "trend_warnings": 0,
+ "prediction_evaluation": null,
+ "correlation_evaluation": {
+  "candidates": 0,
+  "evaluation": {}
+ }
+}

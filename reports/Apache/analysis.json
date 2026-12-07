@@ -1,0 +1,48 @@
+{
+ "dataset": "Apache",
+ "engine": "LangGraph",
+ "evaluation": {
+  "mode": "synthetic",
+  "burst": {
+   "label": "synthetic",
+   "start": "2005-12-05 00:00:00",
+   "windows": 3,
+   "errors_added_per_window": 30,
+   "detected": true,
+   "delay_windows": 0
+  },
+  "ramp": {
+   "label": "synthetic",
+   "start": "2005-12-05 09:40:00",
+   "windows": 24,
+   "peak_errors_added": 30,
+   "detected_as_anomaly": true,
+   "windows_before_peak_detected": 21,
+   "early_warning": false,
+   "early_warning_lead_windows": null,
+   "early_warning_lead": null
+  },
+  "control_anomalies": 3,
+  "injected_events": 465
+ },
+ "rootcause": {},
+ "correlation": {
+  "candidates": 0,
+  "evaluation": {}
+ },
+ "recommendations": {
+  "count": 4,
+  "rules_used": [
+   "new-messages",
+   "review-evidence"
+  ]
+ },
+ "predictions": {
+  "count": 4,
+  "correct": 0
+ },
+ "citations": {
+  "cited": 12,
+  "unverified": 0
+ }
+}
