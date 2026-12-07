@@ -30,7 +30,7 @@ MapReduce application logs, with some jobs run under injected failures.
 | templates | 102 (drain3) |
 | components | 31 |
 | labels | none |
-| runtime / peak memory | 0.8 s / 307 MB |
+| runtime / peak memory | 0.7 s / 308 MB |
 
 ### Files
 

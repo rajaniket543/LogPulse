@@ -101,7 +101,7 @@
     "openstack"
    ]
   },
-  "seconds": 10.83,
+  "seconds": 8.04,
   "inputs": [
    "data/raw"
   ]
@@ -131,7 +131,7 @@
    "instance_id": 55683,
    "version": 0
   },
-  "seconds": 13.32,
+  "seconds": 9.64,
   "inputs": [
    "events_parsed.parquet",
    "events.parquet"
@@ -214,7 +214,7 @@
   "reason": "ran the Day 1 detectors",
   "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
   "outputs": {},
-  "seconds": 2.16,
+  "seconds": 1.65,
   "inputs": [
    "events.parquet",
    "templates.csv"
@@ -237,7 +237,7 @@
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 0.6,
+  "seconds": 0.3,
   "inputs": []
  },
  {
@@ -257,7 +257,7 @@
   "reason": "compared each lifecycle step with normal fit VMs",
   "tool": "evidence_graph.rank_vm",
   "outputs": {},
-  "seconds": 0.46,
+  "seconds": 0.33,
   "inputs": []
  },
  {
@@ -290,7 +290,7 @@
    "purity": 0.9642857142857143,
    "time_only_purity": 0.006367616123713685
   },
-  "seconds": 1.25,
+  "seconds": 0.98,
   "inputs": [
    "enriched.parquet",
    "templates.csv",
@@ -314,7 +314,7 @@
   "reason": "limits and survival curve learned from normal fit VMs only",
   "tool": "vmrisk.run",
   "outputs": {},
-  "seconds": 0.07,
+  "seconds": 0.05,
   "inputs": [
    "windows.csv",
    "agg_components.parquet",
@@ -348,7 +348,7 @@
    "Medium": 8,
    "Low": 0
   },
-  "seconds": 0.11,
+  "seconds": 0.09,
   "inputs": [
    "windows.csv",
    "agg_components.parquet",

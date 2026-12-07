@@ -30,7 +30,7 @@ Apache web server error log.
 | templates | 6 (drain3) |
 | components | 4 |
 | labels | none |
-| runtime / peak memory | 0.7 s / 305 MB |
+| runtime / peak memory | 0.5 s / 302 MB |
 
 ### Files
 

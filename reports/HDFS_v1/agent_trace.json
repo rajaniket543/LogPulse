@@ -101,7 +101,7 @@
     "hdfs"
    ]
   },
-  "seconds": 0.33,
+  "seconds": 0.12,
   "inputs": [
    "data/raw"
   ]
@@ -131,7 +131,7 @@
    "instance_id": 0,
    "version": 0
   },
-  "seconds": 0.19,
+  "seconds": 0.11,
   "inputs": [
    "events_parsed.parquet",
    "events.parquet"
@@ -174,7 +174,7 @@
   "reason": "ran the Day 1 detectors",
   "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
   "outputs": {},
-  "seconds": 1.07,
+  "seconds": 0.81,
   "inputs": [
    "events.parquet",
    "templates.csv"
@@ -197,7 +197,7 @@
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 0.04,
+  "seconds": 0.03,
   "inputs": []
  },
  {
@@ -261,7 +261,7 @@
   "reason": "no labels and no VM lifecycles to learn from",
   "tool": "",
   "outputs": {},
-  "seconds": 0.02,
+  "seconds": 0.01,
   "inputs": [
    "windows.csv",
    "agg_components.parquet",
@@ -309,7 +309,7 @@
     "new-messages"
    ]
   },
-  "seconds": 0.04,
+  "seconds": 0.03,
   "inputs": [
    "predictions.json",
    "rootcause.json",

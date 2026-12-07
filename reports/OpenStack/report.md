@@ -28,7 +28,7 @@ OpenStack Nova cloud controller logs (the full download includes injected VM ano
 | templates | 40 (drain3) |
 | components | 12 |
 | labels | lines naming an injected-anomaly VM instance are positive |
-| runtime / peak memory | 25.7 s / 1,480 MB |
+| runtime / peak memory | 18.8 s / 1,515 MB |
 
 ### Files
 

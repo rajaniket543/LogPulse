@@ -138,8 +138,8 @@
   "injected_events": 843
  },
  "runtime": {
-  "seconds": 0.8,
-  "peak_memory_mb": 307
+  "seconds": 0.7,
+  "peak_memory_mb": 308
  },
  "split": {
   "kind": "all",

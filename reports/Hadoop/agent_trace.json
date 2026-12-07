@@ -101,7 +101,7 @@
     "hadoop"
    ]
   },
-  "seconds": 0.13,
+  "seconds": 0.11,
   "inputs": [
    "data/raw"
   ]
@@ -131,7 +131,7 @@
    "instance_id": 0,
    "version": 0
   },
-  "seconds": 0.14,
+  "seconds": 0.12,
   "inputs": [
    "events_parsed.parquet",
    "events.parquet"
@@ -174,7 +174,7 @@
   "reason": "ran the Day 1 detectors",
   "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
   "outputs": {},
-  "seconds": 1.18,
+  "seconds": 1.01,
   "inputs": [
    "events.parquet",
    "templates.csv"
@@ -197,7 +197,7 @@
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 0.04,
+  "seconds": 0.03,
   "inputs": []
  },
  {
@@ -217,7 +217,7 @@
   "reason": "strongest incidents and every VM over a limit",
   "tool": "evidence_graph.incident_graph",
   "outputs": {},
-  "seconds": 0.04,
+  "seconds": 0.03,
   "inputs": []
  },
  {
@@ -237,7 +237,7 @@
   "reason": "linked by ids within time gaps; routine warnings learned from training",
   "tool": "correlate.correlate",
   "outputs": {},
-  "seconds": 0.04,
+  "seconds": 0.03,
   "inputs": [
    "enriched.parquet",
    "templates.csv",

@@ -101,7 +101,7 @@
     "bgl"
    ]
   },
-  "seconds": 110.28,
+  "seconds": 112.61,
   "inputs": [
    "data/raw"
   ]
@@ -131,7 +131,7 @@
    "instance_id": 0,
    "version": 0
   },
-  "seconds": 119.41,
+  "seconds": 109.31,
   "inputs": [
    "events_parsed.parquet",
    "events.parquet"
@@ -214,7 +214,7 @@
   "reason": "ran the Day 1 detectors",
   "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
   "outputs": {},
-  "seconds": 27.93,
+  "seconds": 21.08,
   "inputs": [
    "events.parquet",
    "templates.csv"
@@ -237,7 +237,7 @@
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 7.5,
+  "seconds": 7.03,
   "inputs": []
  },
  {
@@ -247,7 +247,7 @@
   "reason": "using only the 4 windows ending at each incident's first window",
   "tool": "evidence_graph.rank",
   "outputs": {},
-  "seconds": 1.59,
+  "seconds": 1.79,
   "inputs": []
  },
  {
@@ -257,7 +257,7 @@
   "reason": "strongest incidents and every VM over a limit",
   "tool": "evidence_graph.incident_graph",
   "outputs": {},
-  "seconds": 1.83,
+  "seconds": 1.92,
   "inputs": []
  },
  {
@@ -280,7 +280,7 @@
    "purity": 0.7953009333762472,
    "time_only_purity": 0.7796475201706807
   },
-  "seconds": 58.82,
+  "seconds": 60.35,
   "inputs": [
    "enriched.parquet",
    "templates.csv",
@@ -308,7 +308,7 @@
    "gradient boosting": 0.4154196145858277,
    "rolling error threshold (baseline)": 0.4396125898762108
   },
-  "seconds": 10.5,
+  "seconds": 9.89,
   "inputs": [
    "windows.csv",
    "agg_components.parquet",
@@ -338,7 +338,7 @@
   "reason": "method chosen on validation MAE, scored by rolling-origin backtest",
   "tool": "forecast.run",
   "outputs": {},
-  "seconds": 22.68,
+  "seconds": 18.29,
   "inputs": [
    "windows.csv",
    "agg_components.parquet",
@@ -357,7 +357,7 @@
    "Medium": 38,
    "Low": 0
   },
-  "seconds": 8.26,
+  "seconds": 3.19,
   "inputs": [
    "windows.csv",
    "agg_components.parquet",
@@ -389,7 +389,7 @@
     "review-evidence"
    ]
   },
-  "seconds": 0.07,
+  "seconds": 0.04,
   "inputs": [
    "predictions.json",
    "rootcause.json",

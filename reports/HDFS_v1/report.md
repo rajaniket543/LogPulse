@@ -30,7 +30,7 @@ Hadoop Distributed File System block operations from a large cloud cluster.
 | templates | 16 (drain3) |
 | components | 6 |
 | labels | none |
-| runtime / peak memory | 1.0 s / 297 MB |
+| runtime / peak memory | 0.6 s / 309 MB |
 
 ### Files
 
