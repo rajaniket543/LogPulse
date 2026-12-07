@@ -1,0 +1,26 @@
+# data is never committed
+data/raw/
+data/processed/
+data/manifest.json
+data/sample/loghub_2k/
+# only the curated, small reports are tracked
+reports/*
+!reports/.gitkeep
+!reports/day1_summary.md
+!reports/*/
+reports/*/*
+!reports/*/report.md
+!reports/*/metrics.json
+!reports/*/agent_trace.md
+reports/synthetic_demo/
+reports/_*/
+models/
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+.DS_Store
