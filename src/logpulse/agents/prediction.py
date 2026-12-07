@@ -6,6 +6,7 @@ import pandas as pd
 
 from .. import forecast, health, predict, vmrisk
 from ..artifacts import save_json
+from ..evaluate_labeled import split_masks
 from ..insights import vm_caveat
 from ..state import AnalysisState, PredictionResult
 from .base import Agent
@@ -23,7 +24,8 @@ class PredictionAgent(Agent):
         components = parts["components"]
         n = len(windows)
         names = list(components.groupby("component")["events"].sum().nlargest(8).index)
-        table = health.health_table(components, n, int(n * 0.6), names)
+        fit = split_masks(windows)[0]
+        table = health.health_table(components, n, fit, names)
         if "vms" in state.workspace:
             self._vms(state, table, n)
         elif state.detection.kind == "window_labels":

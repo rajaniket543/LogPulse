@@ -30,14 +30,20 @@ def feature_text(item: dict[str, Any]) -> str:
     return f"{name}: {item['value']:g} (usual {item['usual']:g})"
 
 
-def verify(references: list[dict[str, str]], known: set[str], raw: dict[tuple[str, int], str]) -> int:
-    """Cited lines that do not exist in the parsed events, or whose text differs from the file."""
-    bad = 0
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def verify(references: list[dict[str, str]], known: dict[str, str]) -> list[str]:
+    """Citations that fail: no parsed event at that file:line, or the cited text does not
+    contain that event's message."""
+    bad = []
     for item in references:
-        name, line = item["ref"].rsplit(":", 1)
-        text = raw.get((name, int(line)))
-        if item["ref"] not in known or (text is not None and item["text"] != text):
-            bad += 1
+        message = known.get(item["ref"])
+        # a merged stack trace keeps its first line's text before the first separator
+        head = None if message is None else _flat(message.split(" | ")[0])
+        if head is None or (item["text"] and head not in _flat(item["text"])):
+            bad.append(item["ref"])
     return bad
 
 
@@ -79,15 +85,16 @@ class ExplanationAgent(Agent):
                 e["text"] = raw.get((name, int(line)), e["text"])
         known = existing_refs(state, wanted)
         cited = [e for p in predictions for e in p["evidence"]]
-        unverified = verify(cited, set(known), raw)
+        failed = set(verify(cited, known))
+        unverified = sum(e["ref"] in failed for e in cited)
         for p in predictions:  # drop anything that could not be verified
-            p["evidence"] = [e for e in p["evidence"] if e["ref"] in known]
+            p["evidence"] = [e for e in p["evidence"] if e["ref"] not in failed]
             for e in p["evidence"]:
                 e["text"] = e["text"] or known[e["ref"]]
             if p["kind"] == "alert within horizon" and p["graph_path"] and p["evidence"]:
                 p["graph_path"][0] = str(known[p["evidence"][0]["ref"]])[:70]
         self.log(state, f"verified {len(cited) - unverified} of {len(cited)} cited lines",
-                 "every cited file:line must exist in the data", "explain.verify")
+                 "each cited line must contain the parsed event's message", "explain.verify")
         used_llm = False
         for p in sorted(predictions, key=lambda x: -x["risk"])[:POLISH_LIMIT]:
             refs = {e["ref"] for e in p["evidence"]}
@@ -109,11 +116,9 @@ class ExplanationAgent(Agent):
         templates, horizon = parts["templates"], result["metrics"]["horizon"]
         metrics = result["metrics"]
         chosen = metrics["models"][metrics["chosen"]]
-        reliability = (f"Low: on test data this model's PR-AUC is {chosen['test_pr_auc']:.2f} "
-                       f"against {metrics['base_rate_test']:.2f} for chance."
-                       if metrics["skill"].startswith("none") else
-                       f"Test PR-AUC {chosen['test_pr_auc']:.2f} against "
-                       f"{metrics['base_rate_test']:.2f} for chance.")
+        reliability = (("" if metrics["beats_chance"] else "Low: ") +
+                       f"test PR-AUC {chosen['test_pr_auc']:.2f} against "
+                       f"{metrics['base_rate_test']:.2f} for chance; skill {metrics['skill']}.")
         out = []
         for number, t in enumerate(starts, 1):
             t = int(t)

@@ -76,6 +76,8 @@ class AnalysisState:
     force: bool = False
     use_llm: bool = False
     question: Optional[str] = None
+    max_lines: int = 0  # 0: every line
+    chunk_rows: int = 50_000
 
     ingestion: Optional[IngestionResult] = None
     detection: Optional[DetectionResult] = None

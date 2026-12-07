@@ -17,8 +17,9 @@ import pandas as pd
 LOOKBACK = 6
 
 
-def health_table(components: pd.DataFrame, n: int, train_end: int,
+def health_table(components: pd.DataFrame, n: int, fit: np.ndarray,
                  names: list[str]) -> pd.DataFrame:
+    """`fit` marks the training windows: only they set each component's usual error level."""
     order = np.arange(n)
     frames = []
     for name in names:
@@ -27,7 +28,7 @@ def health_table(components: pd.DataFrame, n: int, train_end: int,
         events = mine["events"].reindex(order, fill_value=0).astype(float)
         rolled_errors = errors.rolling(LOOKBACK, min_periods=1).sum()
         rolled_events = events.rolling(LOOKBACK, min_periods=1).sum()
-        p99 = float(np.percentile(errors.iloc[:max(1, train_end)], 99))
+        p99 = float(np.percentile(errors[fit], 99)) if fit.any() else float(errors.max())
         share = (rolled_errors / rolled_events.where(rolled_events > 0, 1)).clip(0, 1)
         pressure = (errors.rolling(LOOKBACK, min_periods=1).mean() / (p99 + 1)).clip(0, 1)
         frames.append(pd.DataFrame({

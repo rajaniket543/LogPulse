@@ -84,6 +84,8 @@ class Record:
     latency_ms: Optional[float] = None
     error_code: Optional[str] = None
     resource: Optional[str] = None
+    request_id: Optional[str] = None
+    bare: bool = False  # a record without request context, e.g. a stack-trace line
 
 
 Builder = Callable[[re.Match, ParseContext], Record]

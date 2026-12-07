@@ -21,22 +21,25 @@ INGEST = ["discover", "profile", "plan", "parse", "selfcheck", "split", "templat
 DETECT = ["metrics", "anomalies", "evaluate", "lifecycle", "summarize"]
 
 
+def pipeline_config(state: AnalysisState) -> Config:
+    return Config(raw_dir=state.raw_dir, processed_dir=state.processed_dir,
+                  reports_dir=state.reports_dir, max_lines=state.max_lines,
+                  chunk_rows=state.chunk_rows, force=state.force, use_llm=state.use_llm)
+
+
 def cached_summary(state: AnalysisState) -> Optional[dict[str, Any]]:
-    """Day 1 artifacts that cover the whole input and still match the raw files."""
+    """Day 1 artifacts, only if inputs, configuration, schema and code all still match."""
     summary = summary_of(state.reports)
     if state.force or not summary or summary.get("schema_version") != SCHEMA_VERSION:
         return None
-    if summary["parse"]["coverage"] < 1 or not (state.processed / "windows.csv").is_file():
-        return None
-    if not events_path(state.processed).is_file():
+    if not (state.processed / "windows.csv").is_file() or not events_path(state.processed).is_file():
         return None
     found = discover(state.raw_dir).get(state.dataset)
-    if found and found.files:
-        on_disk = {str(p.relative_to(found.path)): p.stat().st_size for p in found.files}
-        recorded = {f["file"]: f["bytes"] for f in summary["profile"]["files"]}
-        if on_disk != recorded:
-            return None
-    return summary
+    if not found or not found.files:
+        return summary  # no raw logs here (cache only): nothing to compare against
+    probe = day1.PipelineState(pipeline_config(state), state.dataset)
+    STAGES["discover"](probe)
+    return summary if probe.up_to_date else None
 
 
 def _run(state: AnalysisState, names: list[str]) -> None:
@@ -56,13 +59,10 @@ class IngestionAgent(Agent):
         summary = cached_summary(state)
         if summary:
             parse = summary["parse"]
-            reason = "cached artifacts cover every line and match the input files"
+            reason = "inputs, configuration, schema and code hash all match the cache"
             reused = True
         else:
-            cfg = Config(raw_dir=state.raw_dir, processed_dir=state.processed_dir,
-                         reports_dir=state.reports_dir, max_lines=0, force=state.force,
-                         use_llm=state.use_llm)
-            state.pipeline = day1.PipelineState(cfg, state.dataset)
+            state.pipeline = day1.PipelineState(pipeline_config(state), state.dataset)
             _run(state, INGEST)
             if state.pipeline.up_to_date:
                 summary = state.pipeline.summary

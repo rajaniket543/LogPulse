@@ -127,8 +127,10 @@ def test_verdicts_follow_the_numbers(home, monkeypatch, tmp_path):
     pred = analysis["prediction"]
     chosen = pred["models"][pred["chosen"]]
 
-    def render(auc, slope, detector_f1):
-        chosen.update(test_pr_auc=auc, calibration_slope=slope)
+    def render(auc, flat, detector_f1):
+        chosen.update(test_pr_auc=auc, calibration_slope=1.0, calibration_at_floor=flat)
+        pred.update(beats_chance=auc > 0.5, validation_gain=0.1 if auc > 0.5 else -0.1,
+                    gain_over_chance={"gain": auc - 0.4, "low": auc - 0.5, "high": auc - 0.3})
         pred["base_rate_test"] = 0.4
         pred["models"]["rolling error threshold (baseline)"]["test_pr_auc"] = 0.45
         metrics["evaluation"]["test"]["f1"] = detector_f1
@@ -139,13 +141,13 @@ def test_verdicts_follow_the_numbers(home, monkeypatch, tmp_path):
         assert not app.exception
         return ratings(app), " ".join(titles(app)), " ".join(m.value for m in app.markdown)
 
-    table, headline, text = render(0.9, 1.0, 0.8)
-    assert "LogPulse beats the baselines" in headline and "Calibration defect" not in text
-    assert "test PR-AUC 0.900" in table
-    table, headline, text = render(0.38, 1.0, 0.1)
-    assert "does not beat the baselines" in headline and "is not above chance" in table
-    table, headline, text = render(0.9, -1.0, 0.8)
-    assert "calibration reversed the ranking" in table and "Calibration defect" in text
+    table, headline, text = render(0.9, False, 0.8)
+    assert "LogPulse beats the baselines" in headline and "no usable signal" not in text
+    assert "test PR-AUC 0.900" in table and "no reliable skill" not in table
+    table, headline, text = render(0.38, False, 0.1)
+    assert "does not beat the baselines" in headline and "no reliable skill" in table
+    table, headline, text = render(0.9, True, 0.8)
+    assert "no usable signal" in text
 
 
 def test_chat_and_replay_interact(home, monkeypatch):

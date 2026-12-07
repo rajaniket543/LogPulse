@@ -82,7 +82,7 @@ def early_warning(metrics: dict, analysis: dict) -> dict[str, str]:
     return _row("Early warning", rating, reason)
 
 
-def calibration(analysis: dict) -> Optional[dict[str, float]]:
+def calibration(analysis: dict) -> Optional[dict[str, Any]]:
     """Facts about the chosen model's calibration, when the run recorded them."""
     pred = analysis.get("prediction")
     if not pred:
@@ -91,20 +91,23 @@ def calibration(analysis: dict) -> Optional[dict[str, float]]:
     if chosen.get("calibration_slope") is None:
         return None
     return {"slope": chosen["calibration_slope"], "calibrated": chosen["test_pr_auc"],
-            "uncalibrated": chosen["uncalibrated_test_pr_auc"], "chance": pred["base_rate_test"]}
+            "uncalibrated": chosen["uncalibrated_test_pr_auc"], "chance": pred["base_rate_test"],
+            "at_floor": chosen.get("calibration_at_floor", False)}
 
 
 def calibration_caution(analysis: dict) -> Optional[str]:
     facts = calibration(analysis)
     if facts is None:
-        return ("Calibration slope was not recorded by this run; the calibrated scores are "
-                "unchecked." if analysis.get("prediction") else None)
-    if facts["slope"] > 0:
+        return ("Calibration was not recorded by this run; the probabilities are unchecked."
+                if analysis.get("prediction") else None)
+    if facts["slope"] <= 0:
+        return (f"Calibration defect: the slope is {facts['slope']:+.3f}, so calibration reverses "
+                "the model's ranking.")
+    if not facts["at_floor"]:
         return None
-    return (f"Calibration defect: the slope is {facts['slope']:+.3f}, so calibration reverses the "
-            f"model's ranking. Test PR-AUC is {facts['calibrated']:.3f} after calibration and "
-            f"{facts['uncalibrated']:.3f} before it (chance {facts['chance']:.3f}). Neither "
-            "figure shows whether the model works.")
+    return ("On validation data the model's score carried no usable signal, so calibrated "
+            "probabilities are nearly flat. The ranking is the model's own: do not read the "
+            "percentages as differences in risk.")
 
 
 def prediction(metrics: dict, analysis: dict) -> dict[str, str]:
@@ -114,17 +117,15 @@ def prediction(metrics: dict, analysis: dict) -> dict[str, str]:
             return _vm_alarm("Prediction", risk)
         return _row("Prediction", "Not measured", "no model for this dataset")
     chosen = pred["models"][pred["chosen"]]
-    auc, chance = chosen["test_pr_auc"], pred["base_rate_test"]
-    facts = calibration(analysis)
-    if facts and facts["slope"] <= 0:
-        return _row("Prediction", "Weak", f"unreliable: calibration reversed the ranking "
-                    f"(PR-AUC {auc:.3f} after, {facts['uncalibrated']:.3f} before, chance {chance:.3f})")
+    auc, chance, gain = chosen["test_pr_auc"], pred["base_rate_test"], pred["gain_over_chance"]
+    reason = (f"test PR-AUC {auc:.3f} against chance {chance:.3f} (gain {gain['gain']:+.3f}, 90% "
+              f"interval {gain['low']:+.3f} to {gain['high']:+.3f}; validation "
+              f"{pred['validation_gain']:+.3f})")
+    if not pred["beats_chance"]:
+        return _row("Prediction", "Weak", f"no reliable skill: {reason}")
     rule = pred["models"].get("rolling error threshold (baseline)", {}).get("test_pr_auc", chance)
-    if auc <= chance + CHANCE_MARGIN:
-        return _row("Prediction", "Weak", f"test PR-AUC {auc:.3f} is not above chance {chance:.3f}")
-    reason = f"test PR-AUC {auc:.3f}; chance {chance:.3f}; error-threshold rule {rule:.3f}"
     if auc <= rule + CHANCE_MARGIN:
-        return _row("Prediction", "Partial", reason)
+        return _row("Prediction", "Partial", f"{reason}; a simple error rule gets {rule:.3f}")
     return _row("Prediction", "Strong" if auc >= GOOD else "Partial", reason)
 
 
