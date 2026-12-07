@@ -280,7 +280,7 @@ def events_section(view: Any, d: dict, datasets: list[dict]) -> None:
     sc.style(figure, f"{name}: {int(w.loc[held, 'new_templates'].sum()):,} new message types "
              "appear in held-out data", x="time", y="new templates / templates in window",
              height=340, big=view.big, legend=False)
-    figure.update_yaxes(range=[0, max(1e-3, float(new["new_template_rate"].max()) * 1.1)])
+    figure.update_yaxes(range=[0, float(new["new_template_rate"].max()) * 1.1 or 1])
     view.chart(figure, "A burst of new message types can mean the system is doing something unusual.",
                "A template is new at its first appearance (OpenStack: not seen in training files).",
                "windows.csv", "new-templates")
@@ -304,7 +304,9 @@ def events_section(view: Any, d: dict, datasets: list[dict]) -> None:
         slowest = max(items, key=lambda e: e["p95_ms"])
         sc.style(figure, f"{name}: slowest endpoint p95 is {slowest['p95_ms']:,.0f} ms",
                  height=240 * int(np.ceil(len(items) / 2)), big=view.big, legend=True)
-        figure.update_layout(margin={"t": 110}, legend={"y": 1.07})
+        figure.update_layout(margin={"t": 120}, legend={"y": 1.05},
+                             title={"y": 1, "yref": "container", "yanchor": "top",
+                                    "pad": {"t": 10}})
         figure.update_xaxes(title_text="latency (ms, log scale)")
         figure.update_yaxes(title_text="requests")
         view.chart(figure, "Dashed blue line: that endpoint's p95 on training data.",
