@@ -35,9 +35,32 @@ positive line, giving 7 positive windows (60 s) in 3 runs. Each UUID appears onl
 log (28 lines each). This is an approximation: whatever was injected may affect lines that do not
 name the instance. Loader tests use real lines (`tests/test_real_formats.py`).
 
-Observation (after evaluation, used for no tuning): in the abnormal log the 4 labelled instances
-log the same templates and the same number of `[instance:]` lines (median 25) as the other 194,
-but live longer (52.9 to 74.6 s, against at most 49.7 s).
+The labels are **per VM**: the file lists instance UUIDs and nothing else.
+
+### VM-level scoring (primary OpenStack result)
+
+- Population: VMs whose first `[instance:]` line is in held-out data (344: 198 in the abnormal
+  log, 146 in the held-out normal slice).
+- Positive: the VM is listed. All other VMs are normal.
+- Window detector flags a VM if an anomaly episode overlaps the windows between its first and
+  last line. Lifecycle timing flags a VM if any phase exceeds its limit.
+- Reported as raw counts (TP, FP, FN, TN) because there are only 4 positives, with false positives
+  split by source file.
+
+### Lifecycle phases
+
+| phase | from | to | limit (p99 of 1,725 normal fit VMs) |
+|---|---|---|---|
+| build | `Attempting claim` | `... seconds to build instance` | 22.31 s |
+| running | built | `Terminating instance` | 8.39 s |
+| delete | `Terminating instance` | `... to deallocate network for instance` | 1.74 s |
+| total | `Attempting claim` | network deallocated | 31.64 s |
+
+`running` and `total` depend partly on when the client asks for deletion, so exceeding them is not
+necessarily a system fault. One held-out VM had no measurable phase.
+
+Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a
+promising signal, not an accuracy claim.
 
 ## BGL
 
