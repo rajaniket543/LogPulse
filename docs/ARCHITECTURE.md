@@ -1,17 +1,31 @@
 # How LogPulse is built
 
-Written from a read-only review of the code on branch `full-demo` (commit `8e513b8`) and the
-artifacts on disk; sections 1, 6 and 7 were updated for the story dashboard on branch
-`story-dashboard`. Line numbers are `file:line` at the reviewed commit. "Review check" marks a number
-computed during this review that is not stored in any report. Tests were not re-run for this review.
+Sections 2, 3 and 5 describe the code as first reviewed (commit `8e513b8`); **section 0 lists what
+Day 2 changed and takes precedence**. Sections 1, 4, 6 and 7 are current.
 
-**Read this before presenting.** The BGL failure-prediction scores are reversed by the calibration
-step (section 7.1). The "PR-AUC 0.357 against 0.396 for chance" shown on the dashboard and slides
-does not describe the trained model's ranking.
+Contents: [0 Day 2](#0-day-2-changes) · [1 Structure](#1-structure) ·
+[2 Data flow](#2-architecture-and-data-flow) · [3 Techniques](#3-models-and-techniques) ·
+[4 Agents](#4-agents) · [5 Evaluation](#5-evaluation) · [6 Dashboard](#6-dashboard-and-demo) ·
+[7 Gaps](#7-honest-gaps) · [Deployment](DEPLOYMENT.md)
 
-Contents: [1 Structure](#1-structure) · [2 Data flow](#2-architecture-and-data-flow) ·
-[3 Techniques](#3-models-and-techniques) · [4 Agents](#4-agents) · [5 Evaluation](#5-evaluation) ·
-[6 Dashboard](#6-dashboard-and-demo) · [7 Gaps](#7-honest-gaps)
+## 0. Day 2 changes
+
+| area | now | code |
+|---|---|---|
+| Event schema | version 3 adds `request_id` | `io.EVENT_COLUMNS` |
+| Stack traces | OpenStack trace lines fold into the record that raised them | `parse._in_trace` |
+| Calibration | Platt slope floored at 0.001, fit on validation; skill needs a gain on validation and a test interval above zero | `predict.RiskModel.calibrate`, `bootstrap_gain` |
+| Citations | the cited line must contain the parsed event's message | `explain.verify` |
+| Health baseline | training windows only | `health.health_table` |
+| Cache | reuse needs the same inputs, config, schema and code hash | `ingestion.cached_summary` |
+| Enrichment | service, node, midplane, job, request, instance, version, severity; dependency links | `enrich.run` → `enriched.parquet`, `services.json` |
+| Correlation | ids within time gaps, template lift on training windows (BGL), routine warnings ignored | `correlate.correlate` → `correlations.json`, `timelines.parquet` |
+| Risk | six patterns with training limits; High/Medium/Low | `risk.py` → `levels.json` |
+| VM probability | share of training VMs in the same state that ran over | `risk.vm_state_probabilities` |
+| Recommendations | versioned playbooks, fire only with their evidence | `recommend.py`, `config/playbooks/` → `recommendations.json` |
+| Advisor | seven tools, context for follow-ups, number check, optional LLM | `advisor.py`, `llm.py` |
+| Streaming | event-by-event replay with the fitted model; log tailer | `stream.py`, `worker.py` |
+| Parsers | `hdfs`, `apache`, `hadoop` now verified on Loghub 2k samples | `formats/` |
 
 ## 1. Structure
 
@@ -38,10 +52,13 @@ LogPulse/
 │   ├── aggregate.py, evidence_graph.py         per window and component totals; root cause
 │   ├── predict.py, forecast.py, health.py      risk models, trend forecast, health tiles
 │   ├── recommend.py, query.py, llm.py          "what next" rules, questions, optional LLM
+│   ├── enrich.py, correlate.py, risk.py        context, incident candidates, patterns and levels
+│   ├── advisor.py, stream.py, worker.py        questions; replay engine; log tailer
 │   ├── insights.py, reflag.py, exports.py      verdicts from numbers; re-thresholding; chart data
 │   └── report.py, charts.py, mdhtml.py, artifacts.py, synthetic.py   output and test data
 ├── app/
-│   ├── app.py               Streamlit dashboard: 10 story sections, stepper, 4 extra pages
+│   ├── app.py               Streamlit dashboard: 3 live pages, 10 story sections, 3 extra pages
+│   ├── day2.py              Command Center, Incident View, Advisor, Day 2 evaluation
 │   ├── story.py             the ten sections, written once for dashboard and static page
 │   ├── story_view.py, story_charts.py   the two renderers; chart style and colours
 │   ├── day1_viewer.py       the "Day 1 Details" tabs
@@ -407,57 +424,34 @@ VM predictions always pass `[step, "nova-compute", "neutron vif"]` (`agents/expl
 ```mermaid
 flowchart TD
   start((entry)) --> S{supervisor<br/>route}
-  S -->|no ingestion| I[ingestion_agent]
-  S -->|no detection| D[detection_agent]
-  S -->|no rootcause| R[rootcause_agent]
-  S -->|no prediction| P[prediction_agent]
-  S -->|no explanation| E[explanation_agent]
-  S -->|question and no query| Q[query_agent]
+  S -->|1| I[ingestion] --> S
+  S -->|2| N[parsing and enrichment] --> S
+  S -->|3| D[anomaly detection] --> S
+  S -->|4| R[root cause] --> S
+  S -->|5| C[correlation] --> S
+  S -->|6| P[failure prediction] --> S
+  S -->|7| M[recommendation] --> S
   S -->|nothing missing| END((END))
-  I --> S
-  D --> S
-  R --> S
-  P --> S
-  E --> S
-  Q --> S
+  END -.->|if a question was asked| A[advisor]
 ```
 
 `agents/supervisor.py`: `route` returns the first entry of `PLAN` whose state field is empty, so
-the order is always the same. `build_graph` wires it with LangGraph conditional edges (recursion
-limit 40). Without LangGraph a `while` loop runs the same routing. **No agent uses an LLM to decide
-anything.**
+the order is fixed. LangGraph wires it; without LangGraph a loop does the same. The Advisor runs
+after the results are written. **No agent uses an LLM to decide anything.**
 
-**LangGraph was used in the real runs.** Evidence: langgraph 1.2.25 is installed; step 1 of
-`reports/<D>/agent_trace.json` reads "orchestrated with LangGraph"; `analysis.json` has
-`"engine": "LangGraph"`. The Day 1 pipeline has its own, linear LangGraph (`agent._run_langgraph`).
-
-| agent (file) | calls | result field |
+| agent | calls | writes |
 |---|---|---|
-| Log Ingestion and Parsing (`ingestion.py`) | Day 1 `node_discover`, `profile`, `plan`, `parse`, `selfcheck`, `split`, `templates` | `ingestion` |
-| Anomaly Detection (`ingestion.py`) | Day 1 `node_metrics`, `anomalies`, `evaluate`, `lifecycle`, `summarize`; `report.write_day1` | `detection` |
-| Correlation and Root Cause (`rootcause.py`) | `aggregate.aggregate`, `evidence_graph.*`, `lifecycle.read_vms`, `evidence.fetch_raw_lines` | `rootcause` |
-| Failure Prediction (`prediction.py`) | `health.health_table`, `predict.train`, `component_risk`, `forecast.run`, or `vmrisk.run` | `prediction` |
-| Recommendation and Explanation (`explain.py`) | `predict.contributions`, `evidence_graph.rank`, `recommend.actions`, `polish`, `verify` | `explanation` |
-| Query (`query.py`) | `query.ask` | `query` |
+| Log Ingestion | Day 1 discover to split | `events_parsed.parquet` |
+| Parsing and Enrichment | Day 1 templates, `enrich.run` | `events.parquet`, `enriched.parquet`, `services.json` |
+| Anomaly Detection | Day 1 metrics to summarize | `summary.json`, `anomalies.json` |
+| Root Cause | `aggregate`, `evidence_graph` | `rootcause.json` |
+| Correlation | `correlate.correlate` | `correlations.json`, `timelines.parquet` |
+| Failure Prediction | one of `VMPredictor`, `WindowPredictor`, `PatternPredictor` (`PREDICTORS`) | `predictions.json`, `levels.json`, `model.joblib`, `health.parquet` |
+| Recommendation | `recommend.recommend` | `recommendations.json` |
+| Advisor | `advisor.ask` | answer and trace |
 
-The `tools` dictionary on each agent class is descriptive; agents call the functions directly, and
-only a test reads it.
-
-**Shared state** (`state.AnalysisState`): `dataset`, `raw_dir`, `processed_dir`, `reports_dir`,
-`force`, `use_llm`, `question`; results `ingestion`, `detection`, `rootcause`, `prediction`,
-`explanation`, `query`; `trace`; `pipeline` (Day 1 state, untyped) and `workspace` (untyped dict
-carrying tables, grid, VMs and models between agents). Agents therefore depend on running in order.
-
-**Trace** (`TraceStep`, written by `write_trace`): step, agent, action, reason, tool, outputs,
-seconds. The Markdown version omits `outputs`.
-
-### 4.4 Cache reuse
-
-`ingestion.cached_summary` reuses Day 1 outputs when the schema version, full coverage and raw file
-**sizes** match. It does not check code, configuration or modification time (unlike the Day 1 cache
-key). After changing detection code, `make analyze` silently keeps the old results; use
-`ARGS=--force`. **Both committed agent traces show the reuse path**, so ingestion and detection did
-not execute in the traced run.
+A new dataset plugs into prediction by matching a predictor's `applies`. Each trace step records
+inputs, outputs, tool, reason and seconds (`reports/<D>/agent_trace.{json,md}`).
 
 ## 5. Evaluation
 
@@ -524,119 +518,49 @@ From `reports/<D>/metrics.json` and `analysis.json`.
 
 ## 6. Dashboard and demo
 
-`app/app.py` shows ten sections from `app/story.py` (`SECTIONS`), in order, with a stepper:
-
-| section | reads |
-|---|---|
-| 1 Summary | `metrics.json`, `analysis.json`, `early_warnings.json`, `predictions.json`, `data_quality.json`, `query_check.json` |
-| 2 Data and Exploration | `summary.json`, `metrics.json`, `windows.csv`, `templates.csv` |
-| 3 Key Events and Metrics | `windows.csv`, `detector.json`, `latency.json`, `agg_components.parquet` |
-| 4 Anomaly Detection | `windows.csv`, `anomalies.json`, `window_scores.parquet`, `detector.json` |
-| 5 Early Warning | `early_warnings.json`, `vm_risk.json`, `vm_steps.json`, `prediction.json` |
-| 6 OpenStack VM Timing | `vm_lifecycle.csv`, `metrics.json`, `vm_steps.json`, `rootcause.json` |
-| 7 Evaluation | `metrics.json`, `window_scores.parquet`, `risk_windows.parquet`, `prediction.json`, `forecast.json` |
-| 8 Root Cause | `rootcause.json` |
-| 9 Predictions and Explanations | `predictions.json`, `analysis.json` |
-| 10 Agent Trace and Limits | `agent_trace.json`, `summary.json`, this file |
-
-Overview, Replay, Ask and Day 1 Details remain under "More".
-
-- **Verdicts** (`insights.py`): ratings, headline sentences and cautions are functions of the JSON
-  files. The rules are `insights.RULES`.
-- **Exports** (`exports.run`, called at the end of `analyze`): `window_scores.parquet`,
-  `detector.json`, `latency.json`, `vm_steps.json`, `data_quality.json`, `query_check.json`.
-- **Bundle** (`scripts/make_bundle.py`): reports, processed artifacts, charts, an event sample and
-  this file. About 7 MB, limit 50 MB, no raw logs. It still contains quoted log lines.
-- **Static backup** (`app/build_static.py`): `reports/day1_viewer.html`, all ten sections with
-  pickers at their defaults, plus the Day 1 tabs. Self-contained.
-- **Export** (`build_static.export_summary`): section 1 as HTML and, with Chrome, a one-page PDF.
-- **PNG downloads** need kaleido and Chrome (`story_view.png_available`); otherwise the chart
-  toolbar's camera button is used.
-- **Docker**: `Dockerfile` and `docker-compose.yml`. **Never built**: Docker is not installed here.
+- **Live pages** (`app/day2.py`): Command Center (replay, service map, incident candidates, top
+  recommendations), Incident View (why, timeline, evidence graph, actions with feedback, raw
+  lines), Advisor (chat with tool trace and citations).
+- **Story sections** 1–10 (`app/story.py`), with Day 2 results at the top of Evaluation.
+- **More**: Overview, Replay (precomputed windows), Day 1 Details.
+- **Verdicts** come from `insights.py`; the rating thresholds there are hand-set.
+- **Bundle** (`make demo-bundle`): about 12 MB for five datasets, no raw log files; quotes log lines.
+- **Static backup** (`make viewer-static`) and **summary export** (`make export`).
+- **Docker**: `Dockerfile` and `docker-compose.yml` (dashboard and worker). **Never built**: Docker
+  is not installed here. Their file list and pinned requirements were run in a clean Python 3.14
+  environment: 80 page and dataset combinations and the worker.
 
 ## 7. Honest gaps
 
-### 7.1 Calibration reverses BGL prediction (most serious)
+### 7.1 Results that are weak
 
-`RiskModel.calibrate` fits an unconstrained logistic regression on the validation scores. At the
-6-hour horizon both slopes came out **negative** (boosting −0.063, logistic −0.169), so a higher
-model score becomes a *lower* displayed risk. Review check:
+- **BGL failure prediction shows no reliable skill.** After the calibration fix, test PR-AUC is
+  0.426 against 0.396 for chance, but validation is below chance and the 90% interval includes zero.
+  Calibrated probabilities are nearly flat, so High, Medium and Low are cuts on very close numbers.
+- BGL forecasting is worse than carrying the last value forward; trend warnings preceded no alert.
+- BGL root cause and correlation purity are barely better than one-line rules.
+- OpenStack window detection finds nothing; the VM result rests on 4 labelled VMs noticed by eye.
 
-| horizon | model | slope | test PR-AUC before calibration | after (reported) | chance |
-|---|---|---|---|---|---|
-| 1 h | boosting | +0.182 | 0.112 | 0.112 | 0.082 |
-| 6 h | boosting | −0.063 | 0.426 | 0.357 | 0.396 |
-| 6 h | logistic | −0.169 | 0.406 | 0.381 | 0.396 |
-| 12 h | boosting | −0.220 | 0.740 | 0.553 | 0.629 |
+### 7.2 Claimed with limits
 
-Consequences: the 63 BGL alarms are raised on the windows the model itself scored lowest; their
-"why" lists describe the reversed score; the displayed risks sit in a narrow 0.39–0.45 band; and
-the statements "worse than chance" (dashboard, slides, `RESULTS.md`, demo script) are about the
-reversed ranking.
+- The LLM path was tested with a mocked client only. No key was available.
+- Docker never built. `presentation.pptx` never rendered; shapes were only checked to be on the slide.
+- `hdfs`, `apache`, `hadoop` are verified on 2,000-line samples, not full datasets; those datasets
+  have no labels and almost no incident candidates. Eleven other parsers remain unverified.
+- Playbook actions are written by us and were never tried on a real system.
+- Correlation "confidence" is a formula, not a probability. Dependency links are shared ids or
+  co-presence, not a deployment map. No version information exists in either full dataset.
+- The citation check proves the line holds the event's message, not that it supports the claim.
+- Streaming matches batch features on BGL (checked once); its anomaly rule is causal, so it differs
+  from the batch episodes, which are classified after they end.
 
-This does **not** show the model works. On validation the uncalibrated 6-hour boosting score was
-0.415, no better than that period's base rate (0.418), and choosing it now would use test results.
-It means the question is open and the pipeline has a defect. The component model's slope is
-positive (+0.93) and unaffected.
+### 7.3 Fragile or hand-chosen
 
-### 7.2 Claimed more strongly than implemented
-
-- **Citation check**: `explain.work` overwrites each cited text with the raw line
-  (`agents/explain.py:75-78`) before `verify` compares them, so the text comparison cannot fail.
-  Only existence in the parsed events is tested, for references that were taken from those events.
-  It covers prediction evidence only.
-- **Root cause 225 of 303** includes the training period. Held-out incidents only: 83 of 113,
-  against 82 for most-errors and 58 for always-KERNEL (`rootcause.json`, shown on the dashboard).
-  The "truth" is where the alert lines are, in windows that overlap the ranking's input, not a
-  known cause.
-- **LLM rewording** has no visible effect: the reworded `summary` field is not shown by the
-  dashboard, static page or chat. The LLM paths were never run with a key.
-- `query.py` docstring says "tool calling"; it parses JSON out of a text reply.
-- **Parsers**: 14 of 16 are unverified. The synthetic-injection path for unlabelled data has never
-  run on real data.
-- **Docker** never built. **Slides** (`presentation.pptx`) never rendered or looked at.
-- Evidence graphs: incident, hardware and VM root nodes carry no log lines.
-- Anomaly evidence is stored for the 200 strongest anomalies only (`evidence.MAX_ITEMS`).
-- Slide 3: "Learning uses training data only". Not quite (3.1, 7.3).
-- In-progress VM alarms raised by a missing "VM Started" show a very low risk: the figure is a
-  survival estimate from build time that ignores the missing event.
-- The threshold sliders score held-out data; they are for exploring, not tuning.
-- Documentation drift: `FORMATS.md` gives VM limits from 1,725 VMs (22.31, 8.39, 1.74 s) and
-  `candidate_signals.md` uses 22.31 s; current outputs say 1,722 builds, 22.28, 8.40, 1.73 s.
-  `DAY1.md` says Day 1 decisions go to `agent_trace` (now `pipeline_trace`).
-
-### 7.3 Surprising or fragile
-
-- **The Traceback line** (`reports/OpenStack/report.md:159` and `:177`) is real data, not a crash.
-  OpenStack logs print every stack-trace line as a full record with its own timestamp, so the parser
-  counts each as an ERROR event and never folds them (`continuation_lines = 0`). Review check:
-  **192 of the 196 OpenStack ERROR/FATAL events come from 8 stack traces**. OpenStack error counts,
-  health and error-spike incidents mostly measure traceback length. No saved Python crash trace from
-  LogPulse itself was found in the repository.
-- **Health baseline on OpenStack leaks test data**: `agents/prediction.py:25` uses the first 60% of
-  windows as "training". The abnormal log is the earliest, so 138 held-out windows are included.
-- **Overview "highest-risk moment"** searches all periods. On BGL it lands in the validation period
-  (2005-10-19 18:00, review check), not held-out test data.
-- `config.py` claims to hold all thresholds. Many are constants elsewhere: `predict.HORIZON` and
-  `ALARM_BUDGET`, `forecast.HORIZON` and `TOLERANCE`, ranking weights and `LOOKBACK`,
-  `health.LOOKBACK`, `vmrisk.ALARM_PROBABILITY`, severity cut-offs, drain3 settings.
-- `rootcause._vm_incidents` builds a fresh `Config()`, ignoring `--config`.
-- Counts and verdicts on screen are derived from artifacts (`tests/test_story.py` checks for the
-  earlier literals). The rating thresholds themselves are hand-set (`insights.py`).
-- Splitting depends on file names containing "normal" and "abnormal".
-- `recommend` rule `app` matches that substring anywhere.
-- Only the first 40 lines per VM are kept (`lifecycle.MAX_TIMELINE`).
-
-**Choices made after seeing results**
-
-| choice | what was seen |
-|---|---|
-| VM lifecycle timing exists | pattern noticed in the 4 labelled VMs |
-| Held-out normal slice by events, not time | the first slice was idle hours (`split.py` docstring) |
-| k limited to 2 or 3 | unconstrained tuning chose 1 |
-| Minimum events tuned | fixed value 3 missed 1–2 line alerts |
-| Latency compared with p95, not median | bimodal endpoints |
-| Tighter resource-pressure rule | false matches such as "invalid cpu" |
-| 30% alarm budget | best F1 alarmed all the time |
-
-Sources: `docs/DAY1.md`, `docs/RESULTS.md`, `predict.py:21-23`.
+- **Chosen after seeing results:** VM lifecycle timing, held-out slice by events, k limited to 2 or
+  3, tuned minimum events, p95 latency, stricter resource rule, 30% alarm budget, and in Day 2 the
+  exclusion of request ids living over 10 minutes.
+- Many constants live outside `config.py` (correlation gaps and span, risk budgets, pattern floors,
+  ranking weights, playbook confidence).
+- The tailer does not follow rename-based rotation and keeps no state across restarts.
+- First load of the dashboard on a fresh server takes about 5 s.
+- Threshold sliders score held-out data: for exploring, not tuning.
