@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "screenshots"
 PORT = 8613
 SHOTS = [  # (file, dataset, page, viewport height, color scheme)
+    ("command_openstack", "OpenStack", "Command Center", 1900, "light"),
+    ("command_bgl", "BGL", "Command Center", 1900, "light"),
+    ("incident_openstack", "OpenStack", "Incident View", 2900, "light"),
+    ("advisor_openstack", "OpenStack", "Advisor", 1300, "light"),
+    ("slide_command", "OpenStack", "Command Center", 900, "light"),
+    ("slide_incident", "OpenStack", "Incident View", 900, "light"),
     ("summary_bgl", "BGL", "Summary", 1500, "light"),
     ("data_bgl", "BGL", "Data and Exploration", 3300, "light"),
     ("events_openstack", "OpenStack", "Key Events and Metrics", 3300, "light"),
@@ -27,7 +33,6 @@ SHOTS = [  # (file, dataset, page, viewport height, color scheme)
     ("trace_openstack", "OpenStack", "Agent Trace and Limits", 1800, "light"),
     ("overview_openstack", "OpenStack", "Overview", 1000, "light"),
     ("replay_bgl", "BGL", "Replay", 1000, "light"),
-    ("ask_bgl", "BGL", "Ask", 900, "light"),
     ("anomalies_dark", "BGL", "Anomaly Detection", 1300, "dark"),
     ("slide_summary", "OpenStack", "Summary", 900, "light"),
     ("slide_vm", "OpenStack", "OpenStack VM Timing", 900, "light"),
@@ -62,9 +67,10 @@ def main() -> None:
                 start = time.time()
                 page.goto(f"{base}/?dataset={dataset}&page={page_name.replace(' ', '+')}")
                 page.get_by_text(f"LogPulse · {dataset} · {page_name}").wait_for(timeout=30000)
-                if page_name == "Ask":
-                    page.get_by_role("button", name="What happens next?").click()
-                    page.get_by_text("Suggested next steps").wait_for(timeout=30000)
+                if page_name == "Advisor":
+                    for question in ("What is wrong with my logs?", "What should I do?"):
+                        page.get_by_role("button", name=question).click()
+                        page.wait_for_timeout(2500)
                 page.wait_for_function("!document.querySelector('[data-testid=stStatusWidget]')",
                                        timeout=30000)
                 ready = time.time() - start

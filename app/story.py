@@ -28,12 +28,12 @@ PROXY_NOTE = ("CPU, memory and disk are not measured. 'Resource pressure' counts
 DIAGRAM = """digraph {
   rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#e8f1f8", fontsize=11];
   S [label="Supervisor", fillcolor="#fbe9c4"];
-  I [label="Ingestion and\\nParsing"]; D [label="Anomaly\\nDetection"];
-  R [label="Correlation and\\nRoot Cause"]; P [label="Failure\\nPrediction"];
-  E [label="Recommendation\\nand Explanation"]; Q [label="Query"];
-  I -> D -> R -> P -> E -> Q;
-  S -> I [style=dashed]; S -> D [style=dashed]; S -> R [style=dashed];
-  S -> P [style=dashed]; S -> E [style=dashed]; S -> Q [style=dashed];
+  I [label="Ingestion"]; N [label="Parsing and\\nEnrichment"]; D [label="Anomaly\\nDetection"];
+  R [label="Root Cause"]; C [label="Correlation"]; P [label="Failure\\nPrediction"];
+  M [label="Recommendation"]; A [label="Advisor"];
+  I -> N -> D -> R -> C -> P -> M -> A;
+  S -> I [style=dashed]; S -> N [style=dashed]; S -> D [style=dashed]; S -> R [style=dashed];
+  S -> C [style=dashed]; S -> P [style=dashed]; S -> M [style=dashed]; S -> A [style=dashed];
 }"""
 
 
