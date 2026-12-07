@@ -1,0 +1,397 @@
+"""Per-dataset report and the cross-dataset Day 1 summary."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Any, Optional
+
+from . import mdhtml
+
+DESCRIPTIONS = {
+    "HDFS_v1": "Hadoop Distributed File System block operations from a large cloud cluster.",
+    "HDFS_v2": "HDFS name-node and data-node daemon logs from a lab cluster.",
+    "HDFS_v3": "Instrumented HDFS traces (TraceBench) with injected faults.",
+    "Hadoop": "MapReduce application logs, with some jobs run under injected failures.",
+    "Spark": "Spark executor and driver logs.",
+    "Zookeeper": "ZooKeeper coordination service ensemble logs.",
+    "OpenStack": "OpenStack Nova cloud controller logs (the full download includes injected VM anomalies).",
+    "BGL": "BlueGene/L supercomputer RAS events with alert tags.",
+    "HPC": "High-performance cluster node state events.",
+    "Thunderbird": "Thunderbird supercomputer syslog with alert tags.",
+    "Windows": "Windows Component Based Servicing (CBS) logs.",
+    "Linux": "Linux server syslog.",
+    "Mac": "macOS system log from a personal machine.",
+    "Android_v1": "Android framework logcat.",
+    "Android_v2": "Android framework logcat (larger collection).",
+    "HealthApp": "Mobile health application logs.",
+    "Apache": "Apache web server error log.",
+    "OpenSSH": "OpenSSH server authentication log.",
+    "Proxifier": "Proxifier network proxy client log.",
+}
+TAG_HELP = {
+    "burst": "short, sharp anomaly episodes",
+    "trend": "gradual rises, some preceding anomalies",
+    "root-cause": "anomalies spanning several components, suited to correlation",
+    "long-span": "covers more than 30 days, suited to seasonality and drift",
+    "steady": "no notable behaviour found in the analysed slice",
+}
+
+
+def scenario_tags(anomalies: list[dict], warnings: list[dict], span_seconds: Optional[float]) -> list[str]:
+    """Tags derived from what was actually found, most prominent first."""
+    tags = []
+    if any(a["length"] <= 3 and a["max_z"] >= 5 for a in anomalies):
+        tags.append("burst")
+    if any(w["next_anomaly_start"] is not None for w in warnings) or any(
+            a["length"] >= 10 for a in anomalies):
+        tags.append("trend")
+    if any(len(a.get("evidence", {}).get("components", [])) >= 3 for a in anomalies):
+        tags.append("root-cause")
+    if span_seconds and span_seconds > 30 * 86400:
+        tags.append("long-span")
+    return tags or ["steady"]
+
+
+def _cell(value: Any) -> str:
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def table(header: list[str], rows: list[list[Any]]) -> list[str]:
+    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    out += ["| " + " | ".join(_cell(v) for v in row) + " |" for row in rows]
+    return out
+
+
+def _num(value: Any, digits: int = 2) -> str:
+    return "n/a" if value is None else f"{value:.{digits}f}"
+
+
+def _evidence_block(item: dict[str, Any]) -> list[str]:
+    ev = item.get("evidence")
+    if not ev:
+        return ["(evidence omitted for lower-ranked item)"]
+    shown = [f"{name}: baseline {m['baseline']:g}, observed {m['observed_max']:g}"
+             for name, m in ev["metrics"].items() if m["observed_max"] > m["baseline"]]
+    out = [f"- Window: {ev['window']['start']} to {ev['window']['end']}",
+           f"- Above baseline: {'; '.join(shown) or 'none'}",
+           f"- Components: {', '.join(ev['components']) or 'not available'}",
+           "- Top contributing templates:"]
+    out += [f"- T{t['template_id']} x{t['count']}: `{t['template'].replace('`', chr(39))}`"
+            for t in ev["top_templates"]]
+    out.append("")
+    out.append("```")
+    out += [f"[{ln['id']}] {ln['source_file']}:{ln['line_no']}  {ln['text'].replace('```', '')}"
+            for ln in ev["lines"]]
+    out.append("```")
+    return out
+
+
+def write_trace(folder: Path, dataset: str, trace: list[dict[str, str]]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = [f"# Agent trace: {dataset}", ""]
+    lines += table(["#", "step", "decision", "reason"],
+                   [[i, t["step"], t["decision"], t["reason"]] for i, t in enumerate(trace, 1)])
+    (folder / "agent_trace.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "agent_trace.json").write_text(json.dumps(trace, indent=1), encoding="utf-8")
+
+
+def result_rows(ev: dict[str, Any]) -> list[list[str]]:
+    """Detector next to the trivial baselines."""
+    rows = [("LogPulse", ev["test"]), ("flag everything", ev["baselines"]["flag_everything"]),
+            ("random, same flag rate", ev["baselines"]["random_same_rate"])]
+    return [[name, _num(r["precision"], 3), _num(r["recall"], 3), _num(r["f1"], 3),
+             _num(r["false_alarm_rate"], 3)] for name, r in rows]
+
+
+def _validation(ev: dict[str, Any]) -> list[str]:
+    if ev.get("mode") == "labeled":
+        w, test = ev["windows"], ev["test"]
+        how = (f"thresholds tuned on fit data (fit F1 {ev['train_f1']:.3f})" if ev["tuned"]
+               else "thresholds NOT tuned (no positive labels in the fit data)")
+        params = ev["params"]
+        out = [f"Split: {ev['split']}.", "",
+               f"{w['fit']:,} fit windows; {w['test']:,} test windows, {w['test_positive']:,} "
+               f"positive. {how}: z>{params['z_threshold']:g}, k={params['consecutive_k']}, "
+               f"min events {params['min_events']}.", ""]
+        out += table(["method (held-out)", "precision", "recall", "F1", "false-alarm rate"],
+                     result_rows(ev))
+        out += ["", f"Confusion: TP {test['tp']}, FP {test['fp']}, FN {test['fn']}, "
+                    f"TN {test['tn']}. Baseline rows are expected values.", "",
+                "Recall by how many positive lines a window holds: " + "; ".join(
+                    f"{name}: {v['detected']}/{v['windows']}"
+                    for name, v in ev["recall_by_size"].items()) + "."]
+        inc = ev["incidents"]
+        out += ["", f"Detection (z-score/EWMA): {inc['detected']} of {inc['positive_runs']} "
+                    "runs of positive windows were flagged"
+                    + ("" if inc["median_delay_windows"] is None
+                       else f", median delay {inc['median_delay_windows']:g} window(s)") + "."]
+        early = ev["early_warning"]
+        out += ["", f"Trend-based early warning (separate from detection): "
+                    f"{early['trend_warnings_in_test']} warnings in the test part; "
+                    f"{early['runs_with_prior_warning']} of {early['positive_runs']} positive runs "
+                    f"had one in the {early['horizon']} before (median lead "
+                    f"{early['median_lead'] or 'n/a'}). {early['warnings_followed']} warnings were "
+                    f"followed by a positive window; a randomly placed warning would be with "
+                    f"probability {_num(early['chance_followed'])}."]
+        if ev.get("instances"):
+            out += [""] + table(["labelled instance", "starts", "windows", "overlaps a detection"], [
+                [r["instance"], r["start"], r["windows"], "yes" if r["detected"] else "no"]
+                for r in ev["instances"]])
+        if ev.get("note"):
+            out += ["", ev["note"]]
+        return out
+    if ev.get("skipped"):
+        return [f"Synthetic injection skipped: {ev['skipped']}."]
+    burst, ramp = ev["burst"], ev["ramp"]
+    return [
+        "> SYNTHETIC validation: this dataset has no labels. Failures were injected into a "
+        "copy of the data; these numbers do not measure accuracy on real incidents.", "",
+        *table(["synthetic scenario", "detected", "timing"], [
+            [f"error burst (+{burst['errors_added_per_window']}/window, "
+             f"{burst['windows']} windows)", "yes" if burst["detected"] else "no",
+             "n/a" if burst["delay_windows"] is None
+             else f"delay {burst['delay_windows']} window(s)"],
+            [f"gradual ramp ({ramp['windows']} windows) as anomaly",
+             "yes" if ramp["detected_as_anomaly"] else "no",
+             "n/a" if ramp["windows_before_peak_detected"] is None
+             else f"{ramp['windows_before_peak_detected']} windows before peak"],
+            ["gradual ramp early warning", "yes" if ramp["early_warning"] else "no",
+             "n/a" if not ramp["early_warning"] else f"{ramp['early_warning_lead']} before peak"],
+        ])]
+
+
+def category_counts(anomalies: list[dict[str, Any]]) -> dict[str, int]:
+    names = ["error spike", "response-time increase", "resource-pressure (proxy)",
+             "volume/novelty change"]
+    found = Counter(a["category"] for a in anomalies)
+    return {name: found[name] for name in names}
+
+
+def write_metrics(folder: Path, s: dict[str, Any]) -> None:
+    """Small, curated, git-tracked numbers for one dataset."""
+    keys = ["dataset", "schema_version", "grid", "time_range", "levels", "components",
+            "n_components", "trends", "transient_spikes", "evaluation", "runtime", "split"]
+    data = {k: s[k] for k in keys}
+    parse = s["parse"]
+    data["parse"] = {k: parse[k] for k in (
+        "lines_processed", "lines_total", "events", "parse_rate", "unparsed", "cleaning",
+        "label_kind", "file_ranges")}
+    data["templates"] = {k: s["templates"][k] for k in
+                         ("engine", "templates", "key_event_templates", "event_types")}
+    data["anomalies"] = {"total": len(s["anomalies"]), "by_type": category_counts(s["anomalies"])}
+    data["trend_warnings"] = len(s["warnings"])
+    (folder / "metrics.json").write_text(json.dumps(data, indent=1, default=str) + "\n",
+                                         encoding="utf-8")
+
+
+def build_markdown(s: dict[str, Any]) -> str:
+    parse, grid = s["parse"], s["grid"]
+    out = [f"# LogPulse Day 1 report: {s['dataset']}", ""]
+    if s["synthetic_data"]:
+        out += ["> SYNTHETIC DATA: generated test input, not real logs.", ""]
+    if s["sample_only"]:
+        out += ["> SAMPLE ONLY: the input is the Loghub 2k-line excerpt, not the full dataset.", ""]
+    out += [s["narrative"], "", f"Scenario tags: {', '.join(s['tags'])}", "",
+            "## What the system is", "",
+            DESCRIPTIONS.get(s["dataset"], "Unrecognised dataset; parsed by auto-detection."), "",
+            "## Coverage", ""]
+    out += table(["item", "value"], [
+        ["lines processed / total", f"{parse['lines_processed']:,} / {parse['lines_total']:,} "
+                                    f"({parse['coverage']:.1%})"],
+        ["events", f"{parse['events']:,}"],
+        ["parse rate", f"{parse['parse_rate']:.2%}"],
+        ["removed by cleaning", f"{parse['cleaning']['removed_empty']:,} empty, "
+                                f"{parse['cleaning']['removed_banner']:,} banner"],
+        ["modified by cleaning", f"{parse['cleaning']['cleaned_control']:,} control/ANSI, "
+                                 f"{parse['cleaning']['cleaned_whitespace']:,} whitespace"],
+        ["levels", ", ".join(f"{k}: {v:,}" for k, v in sorted(s["levels"].items()))],
+        ["top components", ", ".join(f"{k}: {v:,}" for k, v in list(s["components"].items())[:8])],
+        ["unparseable lines", f"{parse['unparsed']:,} ({parse['unparsed_share']:.2%})"],
+        ["continuation lines folded", f"{parse['continuation_lines']:,}"],
+        ["formats", ", ".join(f"{f} ({'verified' if v else 'unverified'})"
+                              for f, v in s["formats"].items())],
+        ["timestamp sources", ", ".join(f"{k}: {v:,}" for k, v in parse["ts_sources"].items())],
+        ["time range", f"{s['time_range'][0]} to {s['time_range'][1]}"],
+        ["windows", f"{grid['n']:,} of {grid['window']}"],
+        ["templates", f"{s['templates']['templates']:,} ({s['templates']['engine']})"],
+        ["components", f"{s['n_components']:,}"],
+        ["labels", parse["label_note"] or parse["label_kind"]],
+        ["runtime / peak memory", f"{s['runtime']['seconds']:,} s / "
+                                  f"{s['runtime']['peak_memory_mb']:,} MB"],
+    ])
+    out += ["", "### Files", ""]
+    out += table(["file", "lines", "first event", "last event"], [
+        [f["file"], f"{f['lines']:,}", *parse["file_ranges"].get(f["file"], ["not read"] * 2)]
+        for f in s["profile"]["files"]])
+    latency = s["templates"]["latency"]
+    out += ["", "## Event types", "",
+            "Counts of events by type. `resource_pressure` is a log keyword proxy for CPU/memory/"
+            "disk trouble, not a measurement."
+            + (" `slow_request` means slower than the p95 of the same endpoint on fit data."
+               if latency["overall"] else " No latency values, so no slow requests."), ""]
+    out += table(["event type", "count"], [[k, f"{v:,}"] for k, v in
+                                           s["templates"]["event_types"].items()])
+    if latency["by_endpoint"]:
+        out += ["", "## Latency baselines per endpoint (fit data)", ""]
+        busiest = sorted(latency["by_endpoint"].items(), key=lambda kv: -kv[1][2])[:10]
+        out += table(["endpoint", "requests", "median ms", "p95 ms"],
+                     [[name or "(other)", f"{v[2]:,}", f"{v[0]:.1f}", f"{v[1]:.1f}"]
+                      for name, v in busiest])
+    out += ["", "## Key events", "",
+            "Templates containing failure keywords, most frequent first.", ""]
+    out += table(["template", "count", "error share", "first seen", "text"], [
+        [f"T{t['template_id']}", f"{t['count']:,}", f"{t['error_share']:.0%}", t["first_seen"],
+         t["template"][:120]] for t in s["key_templates"]]) if s["key_templates"] else ["None found."]
+    out += ["", "## Baselines and trends", "",
+            "All signals are **log-derived proxies**; no CPU, memory or request metrics are "
+            "available.", ""]
+    out += table(["signal", "median per window", "first quarter mean", "last quarter mean"], [
+        [name, _num(v["median"], 3), _num(v["first_quarter"], 3), _num(v["last_quarter"], 3)]
+        for name, v in s["trends"].items()])
+    out += [""]
+    for title, path in s["charts"].items():
+        out += [f"![{title}]({path})", ""]
+    out += ["## Anomalies", "",
+            f"{len(s['anomalies']):,} anomaly episode(s); {s['transient_spikes']:,} transient "
+            "spike(s) not counted. Confidence is a heuristic score, not a probability.", ""]
+    counts = category_counts(s["anomalies"])
+    out += table(["type", "episodes"], [[k, f"{v:,}"] for k, v in counts.items()]) + [""]
+    for category, total in counts.items():
+        if not total:
+            continue
+        shown = [a for a in s["anomalies"] if a["category"] == category and a.get("evidence")][:3]
+        out += [f"### {category}: strongest {len(shown)} of {total:,}", ""]
+        for a in shown:
+            out += [f"#### {a['evidence']['window']['start']}: {a['severity']} (confidence "
+                    f"{a['confidence']:.2f}), driven by {a['driver']}", "",
+                    f"Signals: {', '.join(a['groups'])}; {a['length']} window(s); "
+                    f"IsolationForest agrees: {'yes' if a['iforest'] else 'no'}.", ""]
+            out += _evidence_block(a) + [""]
+    out += ["All episodes are in `anomalies.json`.", ""]
+    if s["spike_examples"]:
+        out += ["## Strongest transient spikes (not counted as anomalies)", "",
+                "One window, one signal group, then back to baseline.", ""]
+        for spike in s["spike_examples"]:
+            out += [f"### {spike['evidence']['window']['start']}: {spike['category']}, driven by "
+                    f"{spike['driver']}", ""] + _evidence_block(spike) + [""]
+    out += ["## Early warnings", "",
+            f"{len(s['warnings'])} rising-trend warning(s). Trends are tested on many windows, "
+            "so some are expected by chance.", ""]
+    for i, w in enumerate(s["warnings"][:5], 1):
+        lead = ("no anomaly followed" if w["lead_windows"] is None
+                else f"lead time to next anomaly: {w['lead']}")
+        out += [f"### W{i}: rising {', '.join(w['metrics'])} ({lead})", ""]
+        out += _evidence_block(w) + [""]
+    out += ["## Affected components", ""]
+    out += table(["component", "anomaly episodes involved"],
+                 [[c, n] for c, n in s["affected_components"]]) if s["affected_components"] \
+        else ["No component was implicated."]
+    out += ["", "## Validation", ""] + _validation(s["evaluation"])
+    out += ["", "## Limitations", ""] + [f"- {item}" for item in s["limitations"]]
+    out += ["", "## Inputs for Day 2", ""] + [f"- `{p}`" for p in s["day2_inputs"]]
+    return "\n".join(out) + "\n"
+
+
+def write_report(folder: Path, summary: dict[str, Any]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    markdown = build_markdown(summary)
+    (folder / "report.md").write_text(markdown, encoding="utf-8")
+    (folder / "report.html").write_text(
+        mdhtml.convert(markdown, f"LogPulse {summary['dataset']}"), encoding="utf-8")
+    (folder / "summary.json").write_text(json.dumps(summary, indent=1, default=str),
+                                         encoding="utf-8")
+
+
+def _result(ev: dict[str, Any]) -> str:
+    if ev.get("mode") == "labeled":
+        t = ev["test"]
+        everything = ev["baselines"]["flag_everything"]["f1"]
+        return (f"held-out F1 {_num(t['f1'])} (P {_num(t['precision'])}, R {_num(t['recall'])}); "
+                f"flag-all F1 {_num(everything)}")
+    if ev.get("skipped"):
+        return "synthetic: skipped"
+    burst, ramp = ev["burst"], ev["ramp"]
+    warned = f"warned {ramp['early_warning_lead']} early" if ramp["early_warning"] else "no early warning"
+    return f"synthetic: burst {'detected' if burst['detected'] else 'missed'}, ramp {warned}"
+
+
+def build_day1(summaries: list[dict[str, Any]], missing: list[str]) -> str:
+    out = ["# LogPulse Day 1 summary", ""]
+    if any(s["synthetic_data"] for s in summaries):
+        out += ["> Contains SYNTHETIC DATA results (generated test input, not real logs).", ""]
+    out += ["## Datasets", ""]
+    out += table(["dataset", "lines processed / total", "parse rate", "time range", "templates",
+                  "anomalies", "trend warnings", "runtime", "peak memory"], [
+        [s["dataset"], f"{s['parse']['lines_processed']:,} / {s['parse']['lines_total']:,}",
+         f"{s['parse']['parse_rate']:.3%}", f"{s['time_range'][0]} to {s['time_range'][1]}",
+         f"{s['templates']['templates']:,}", f"{len(s['anomalies']):,}", len(s["warnings"]),
+         f"{s['runtime']['seconds']:,} s", f"{s['runtime']['peak_memory_mb']:,} MB"]
+        for s in summaries])
+    out += ["", "## Held-out results", ""]
+    rows = []
+    for s in summaries:
+        ev = s["evaluation"]
+        if ev.get("mode") == "labeled":
+            rows += [[s["dataset"], *row] for row in result_rows(ev)]
+        else:
+            out += [f"- {s['dataset']}: {_result(ev)}"]
+    if rows:
+        out += table(["dataset", "method", "precision", "recall", "F1", "false-alarm rate"], rows)
+    if missing:
+        out += ["", f"Not analysed (no data found): {', '.join(missing)}."]
+
+    out += ["", "## Checkpoint", "", "### 1. How we explored the logs", "",
+            "- Streamed each dataset, detected its format from content and parsed it into one "
+            "event schema.",
+            "- Grouped messages into templates and counted errors, warnings, restarts, timeouts, "
+            "slow requests, resource-pressure keywords and new templates per time window.",
+            "- Compared each window with a baseline learned on fit data only (median/MAD, EWMA, "
+            "IsolationForest) and scored against labels on held-out data.",
+            "- All signals are log-derived proxies, not infrastructure metrics.", "",
+            "### 2. What key patterns we found", ""]
+    for s in summaries:
+        levels = s["levels"]
+        bad = levels.get("ERROR", 0) + levels.get("FATAL", 0)
+        kinds = ", ".join(f"{v:,} {k}" for k, v in category_counts(s["anomalies"]).items() if v)
+        text = (f"- **{s['dataset']}**: {bad:,} ERROR/FATAL events "
+                f"({bad / max(1, sum(levels.values())):.2%}); anomalies: {kinds or 'none'}")
+        if s["key_templates"]:
+            top = s["key_templates"][0]
+            text += f"; most frequent failure template `{top['template'][:90]}` ({top['count']:,}x)"
+        out.append(text)
+    out += ["", "### 3. What early signals indicate risk", ""]
+    for s in summaries:
+        ev = s["evaluation"]
+        if ev.get("mode") != "labeled":
+            continue
+        early = ev["early_warning"]
+        out.append(
+            f"- **{s['dataset']}** trend warnings (held-out): {early['trend_warnings_in_test']} "
+            f"raised; {early['runs_with_prior_warning']} of {early['positive_runs']} positive runs "
+            f"warned in advance (median lead {early['median_lead'] or 'n/a'}); followed "
+            f"{early['warnings_followed']}/{early['trend_warnings_in_test']} vs chance "
+            f"{_num(early['chance_followed'])}")
+        hit = next((w for w in s["warnings"]
+                    if (w["lead_windows"] or 0) > 0 and w.get("evidence", {}).get("lines")), None)
+        if hit:
+            line = hit["evidence"]["lines"][0]
+            out.append(f"  - example: rising {', '.join(hit['metrics'])} {hit['lead']} before a "
+                       f"detection, `{line['source_file']}:{line['line_no']}`")
+    return "\n".join(out) + "\n"
+
+
+def write_day1(reports_dir: Path, missing: list[str]) -> Optional[Path]:
+    """Rebuild the cross-dataset summary from every dataset report present."""
+    summaries = [json.loads(p.read_text(encoding="utf-8"))
+                 for p in sorted(reports_dir.glob("*/summary.json"))
+                 if p.parent.name != "synthetic_demo"]
+    if not summaries:
+        return None
+    markdown = build_day1(summaries, [m for m in missing
+                                      if m not in {s["dataset"] for s in summaries}])
+    path = reports_dir / "day1_summary.md"
+    path.write_text(markdown, encoding="utf-8")
+    path.with_suffix(".html").write_text(mdhtml.convert(markdown, "LogPulse Day 1"),
+                                         encoding="utf-8")
+    return path
