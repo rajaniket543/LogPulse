@@ -29,6 +29,9 @@ SHOTS = [  # (file, dataset, page, viewport height, color scheme)
     ("replay_bgl", "BGL", "Replay", 1000, "light"),
     ("ask_bgl", "BGL", "Ask", 900, "light"),
     ("anomalies_dark", "BGL", "Anomaly Detection", 1300, "dark"),
+    ("slide_summary", "OpenStack", "Summary", 900, "light"),
+    ("slide_vm", "OpenStack", "OpenStack VM Timing", 900, "light"),
+    ("slide_prediction", "OpenStack", "Predictions and Explanations", 900, "light"),
 ]
 
 

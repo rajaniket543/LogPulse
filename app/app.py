@@ -187,14 +187,14 @@ ALIASES = {"Predictions": "Predictions and Explanations", "Agent Trace": "Agent 
 
 
 @st.cache_data(show_spinner="Loading artifacts...")
-def load_story(name: str, stamp: float) -> dict:
+def load_story(name: str, stamp: str) -> dict:
     return story.load(name)
 
 
-def stamp(name: str) -> float:
-    """Changes when a dataset is analysed again, so the cache refreshes."""
+def stamp(name: str) -> str:
+    """Changes when the data folder changes or a dataset is analysed again."""
     path = data.REPORTS / name / "analysis.json"
-    return path.stat().st_mtime if path.is_file() else 0.0
+    return f"{path}:{path.stat().st_mtime_ns if path.is_file() else 0}"
 
 
 def go_to(page: str) -> None:

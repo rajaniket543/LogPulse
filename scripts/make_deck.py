@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import sys
+
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
@@ -15,6 +17,9 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from logpulse import insights  # noqa: E402
 DOCS, SHOTS = ROOT / "docs", ROOT / "docs" / "screenshots"
 BLUE, ORANGE, INK = RGBColor(0x00, 0x72, 0xB2), RGBColor(0xE6, 0x9F, 0x00), RGBColor(0x19, 0x19, 0x19)
 WHITE, GREY = RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0x66, 0x66, 0x66)
@@ -35,6 +40,10 @@ def facts() -> dict[str, Any]:
                     "analysis": load(f"reports/{name}/analysis.json")}
     preds = load("data/processed/OpenStack/predictions.json")["predictions"]
     out["example"] = next(p for p in preds if p.get("labelled"))
+    for key, name in (("bgl", "BGL"), ("os", "OpenStack")):
+        check = load(f"data/processed/{name}/query_check.json")
+        rows = insights.capabilities(out[key]["metrics"], out[key]["analysis"], check)
+        out[key]["ratings"] = {r["capability"]: r for r in rows}
     return out
 
 
@@ -101,6 +110,11 @@ def slides(x: dict[str, Any]) -> list[dict[str, Any]]:
     p = x["example"]
     risk = os_["vm_risk"]
     cited = bgl["citations"]["cited"] + os_["citations"]["cited"]
+    positive = os_["evaluation"]["vm"]["positive"]
+    ratings = x["bgl"]["ratings"]
+    verdict = "; ".join(f"{k.lower()} {v['rating'].lower()}" for k, v in ratings.items()
+                        if k != "Query")
+    weak = [k.lower() for k, v in ratings.items() if v["rating"] == "Weak"]
     bad = bgl["citations"]["unverified"] + os_["citations"]["unverified"]
     return [
         {"title": "The problem", "bullets": [
@@ -127,32 +141,32 @@ def slides(x: dict[str, Any]) -> list[dict[str, Any]]:
             ["", "LogPulse", "baseline"],
             ["BGL detection F1 (held-out)", f(ev["test"]["f1"]),
              f"{f(ev['baselines']['flag_everything']['f1'])} flag everything"],
-            ["OpenStack: listed VMs caught", f"{life['tp']} of 4, {life['fp']} false alarms",
-             f"{os_['evaluation']['vm']['methods']['window detector']['tp']} of 4 by counting messages"],
+            ["OpenStack: listed VMs caught", f"{life['tp']} of {positive}, {life['fp']} false alarms",
+             f"{os_['evaluation']['vm']['methods']['window detector']['tp']} of {positive} by "
+             "counting messages"],
             ["BGL prediction PR-AUC (6 h)", f(chosen["test_pr_auc"], 3),
-             f"{f(pred['base_rate_test'], 3)} chance"],
-            ["BGL root cause, top 1", f"{bgl['rootcause']['windows']['top1']} of "
-             f"{bgl['rootcause']['windows']['with_alerts']}",
-             f"{bgl['rootcause']['windows']['most_errors_baseline']} most-errors rule"]],
-         "bullets": ["Detection works on BGL. Prediction on BGL does not beat chance, and the "
-                     "ranking barely beats a one-line rule."],
+             f"{f(pred['base_rate_test'], 3)} chance (before calibration "
+             f"{f(chosen['uncalibrated_test_pr_auc'], 3)})"],
+            ["BGL root cause, top 1 (held-out)", f"{bgl['rootcause']['windows_test']['top1']} of "
+             f"{bgl['rootcause']['windows_test']['with_alerts']}",
+             f"{bgl['rootcause']['windows_test']['most_errors_baseline']} most-errors rule"]],
+         "bullets": [f"BGL confidence: {verdict}."],
          "notes": "Say the failures out loud; they are on screen anyway."},
-        {"title": "Demo", "images": [("overview_openstack.png", "Health and risk"),
-                                     ("rootcause_openstack.png", "Evidence graph")],
+        {"title": "Demo", "images": [("slide_summary.png", "Summary"),
+                                     ("slide_vm.png", "VM timing")],
          "bullets": [], "notes": "Switch to the live dashboard here."},
         {"title": "A prediction, with why and what next", "images": [
-            ("predictions_openstack.png", "Prediction card")], "bullets": [
+            ("slide_prediction.png", "Prediction card")], "bullets": [
             f"{p['headline']}.", f"Why: {p['why'][0]['text']}.",
             f"What next: {p['actions'][0]}", f"Afterwards: {p['outcome']}.",
             f"Warned a median {risk['median_lead_s']:.1f} s before the build ended. "
-            "Only 4 labelled VMs: a promising signal, not an accuracy claim."],
+            + insights.vm_caveat(positive)],
          "notes": "Every cited line is checked against the data."},
         {"title": "Impact and limits", "bullets": [
             f"Useful now: structured search, anomaly evidence, slow-VM warnings, "
             f"{cited} cited lines with {bad} unverifiable.",
-            "Not shown: failure prediction on BGL, time-to-failure forecasting, early warning "
-            "from trends.",
-            "OpenStack timing was found by looking at the 4 labelled VMs.",
+            f"Weak on BGL today: {', '.join(weak) or 'nothing'}.",
+            insights.vm_caveat(positive),
             "Next: more labelled incidents, host metrics, per-step limits validated on new data."],
          "notes": "End on what would change our mind."},
     ]
@@ -234,7 +248,7 @@ def build_pptx(content: list[dict[str, Any]]) -> Path:
                 box(slide, left, Inches(6.8), Inches(6), Inches(0.4), caption, None, 14, GREY)
         elif images:
             box(slide, Inches(0.6), top, Inches(6.0), Inches(5.5), bullets, None, 18)
-            slide.shapes.add_picture(str(images[0][0]), Inches(6.9), top, height=Inches(5.4))
+            slide.shapes.add_picture(str(images[0][0]), Inches(6.8), top, width=Inches(6.2))
         else:
             box(slide, Inches(0.6), top, Inches(12), Inches(5.2), bullets, None, 22)
         slide.notes_slide.notes_text_frame.text = item["notes"]
@@ -278,11 +292,14 @@ def results_md(x: dict[str, Any], t: dict[str, list]) -> str:
         "- VM limits and survival estimates come from normal fit VMs only.",
         "- Evaluation choices changed after a first look (documented in DAY1.md and below).", "",
         "## 1. Anomaly detection", "", md_table(t["detection"]), "", md_table(t["vms"]), "",
-        "OpenStack window-level detection flags nothing (F1 0).", "",
+        f"OpenStack window-level F1: {f(os_['evaluation']['test']['f1'], 3)} (flag everything "
+        f"{f(os_['evaluation']['baselines']['flag_everything']['f1'], 3)}).", "",
         "## 2. Prediction (BGL)", "", f"Target: {pred['target']}. {pred['features']} features. "
         f"Model chosen on validation: {pred['chosen']}. Alarm budget {pred['alarm_budget']:.0%}.", "",
         md_table(t["prediction"]), "",
-        f"**Verdict: {pred['skill']}.** Alert runs warned: {lead['warned']} of {lead['alert_runs']}; "
+        f"**Verdict: {x['bgl']['ratings']['Prediction']['rating']}.** "
+        f"{insights.calibration_caution(bgl) or x['bgl']['ratings']['Prediction']['reason']}", "",
+        f"Alert runs warned: {lead['warned']} of {lead['alert_runs']}; "
         f"independently scattered random alarms at the same rate would warn about "
         f"{lead['expected_warned_if_random']}. The first operating point (best F1, no budget) alarmed "
         "all the time, so the budget was added.", "", md_table(sens), "",
@@ -292,16 +309,17 @@ def results_md(x: dict[str, Any], t: dict[str, list]) -> str:
         f"Indicator: {bgl['forecast']['indicator']}; rolling-origin backtest over "
         f"{bgl['forecast']['test_origins']} test origins.", "", md_table(t["forecast"]), "",
         f"80% interval coverage on test: {bgl['forecast']['interval_80_coverage']:.0%}. "
-        "**It does not work:** carrying the last value forward has the lowest error, and the trend "
-        "methods' time-to-threshold estimates are mostly wrong.", "",
+        f"**Verdict: {x['bgl']['ratings']['Forecasting']['rating']}.** "
+        f"{insights.forecast_verdict(bgl['forecast'])}", "",
         "## 4. Root cause", "", md_table(t["root"]), "",
-        "The ranking is about as good as picking the component with the most errors.", "",
+        f"**Verdict: {x['bgl']['ratings']['Root cause']['rating']}** "
+        f"({x['bgl']['ratings']['Root cause']['reason']}). "
+        f"{insights.rootcause_caution(bgl['rootcause']) or ''}", "",
         f"OpenStack: slowest lifecycle step of the {os_['rootcause']['vms']['listed_vms']} listed VMs: "
         f"{os_['rootcause']['vms']['slowest_step_counts']}. Qualitative: {os_['rootcause']['vms']['note']}.", "",
         "## 5. OpenStack in-progress prediction", "", md_table(t["progress"]), "",
         f"{risk['held_out_vms']} held-out VMs; median warning {risk['median_lead_s']:.1f} s before the "
-        "build finished. **Only 4 labelled VMs, and the pattern was noticed by looking at them: a "
-        "promising signal, not an accuracy claim.**", "",
+        f"build finished. **{insights.vm_caveat(os_['evaluation']['vm']['positive'])}**", "",
         "## Limitations", "",
         "- Log text only; no CPU, memory or traffic measurements.",
         "- One dataset per scenario; no cross-system validation.",
@@ -316,65 +334,78 @@ def demo_script(x: dict[str, Any]) -> str:
     bgl, os_ = x["bgl"]["analysis"], x["os"]["analysis"]
     ev, pred = bgl["evaluation"], bgl["prediction"]
     chosen = pred["models"][pred["chosen"]]
-    life = os_["evaluation"]["vm"]["methods"]["lifecycle timing"]
-    root = bgl["rootcause"]["windows"]
+    vm = os_["evaluation"]["vm"]
+    life, positive = vm["methods"]["lifecycle timing"], vm["positive"]
+    root = bgl["rootcause"]["windows_test"]
     p, risk = x["example"], os_["vm_risk"]
+    ratings = x["bgl"]["ratings"]
     lines = x["bgl"]["metrics"]["parse"]["lines_processed"]
+    caveat = insights.vm_caveat(positive)
+    calibration = insights.calibration_caution(bgl) or ratings["Prediction"]["reason"]
+    early = ev["early_warning"]
+    stored = sum(bool(e.get("evidence")) for e in load("data/processed/BGL/anomalies.json")
+                 if e["kind"] == "anomaly")
+    os_early = os_["evaluation"]["early_warning"]
+    trend = ("Trend warnings did not help." if not os_early["runs_with_prior_warning"] else
+             f"Trend warnings preceded {os_early['runs_with_prior_warning']} of "
+             f"{os_early['positive_runs']} alert runs.")
+    prediction = {"Weak": "Our BGL prediction is not usable.",
+                  "Partial": "Our BGL prediction shows limited skill.",
+                  "Strong": "Our BGL prediction clearly beats chance."}[ratings["Prediction"]["rating"]]
+    facts = insights.calibration(bgl)
+    broken = bool(facts) and facts["slope"] <= 0
+    fix = "fix calibration, " if broken else ""
+    bug = ("\n**Is your calibration bug fixed?** Not yet. The dashboard shows both numbers and "
+           "flags it.\n" if broken else "")
     return f"""# Demo script
 
-Generated by `make deck`. Numbers come from the run artifacts.
+Generated by `make deck`. Numbers and verdicts come from the run artifacts.
 
-**Before you start:** `make demo`, open the page, choose dataset **OpenStack**, turn on
-*Presenter mode*, and click through each page once so it is cached.
+**Before you start:** `make demo`, choose dataset **BGL**, turn on *Presenter mode*, and open each of
+the five sections once so charts are cached. Move with the sidebar.
 
 ## 3 minutes, click by click
 
 | time | click | say |
 |---|---|---|
-| 0:00 | Page *Overview* (OpenStack) | "Six agents read raw logs and report health, risk and evidence. Everything is offline." |
-| 0:20 | *Agent Trace*, drag the slider from 1 to the end | "A supervisor routes between agents. Each writes down what it did and why." |
-| 0:45 | *Root Cause*, incident V1; click the *VM Started* node | "This VM is slow in one step: image to hypervisor start. Every node opens the real log lines." |
-| 1:15 | *Predictions*, the LISTED prediction | "While the VM was still building we warned: {p['why'][0]['text']}. Then: {p['outcome']}." |
-| 1:40 | same page, table at the top | "All {life['tp']} injected VMs are caught, with false alarms too. Four examples is a promising signal, not an accuracy claim." |
-| 2:00 | Dataset **BGL**, *Overview* | "On {lines:,} supercomputer log lines, detection scores F1 {f(ev['test']['f1'])} against {f(ev['baselines']['flag_everything']['f1'])} for flagging everything." |
-| 2:20 | *Predictions* (BGL), the yellow banner | "Here prediction does not work: PR-AUC {f(chosen['test_pr_auc'], 3)} against {f(pred['base_rate_test'], 3)} for chance. We show it rather than hide it." |
-| 2:35 | *Ask*, button *What happens next?* | "Ask in plain language. Answers cite file and line." |
-| 2:50 | stay on the answer | "Next: labelled incidents and host metrics, so prediction has something to learn from." |
+| 0:00 | *1. Summary* (BGL) | "{lines:,} log lines, all parsed. This table is our own confidence in each capability. Weak means weak." |
+| 0:30 | *4. Anomaly Detection*; pick the first episode in the evidence drawer | "Held-out F1 {f(ev['test']['f1'])} against {f(ev['baselines']['flag_everything']['f1'])} for flagging everything. The {stored} strongest anomalies open real log lines." |
+| 1:00 | same page, *Sensitivity*: move k to 1 | "Thresholds can be explored live. This scores held-out data, so it is not how we chose them." |
+| 1:15 | Dataset **OpenStack**, *5. Early Warning* | "{trend} Watching each build does: here {p['why'][0]['text']}. Then {p['outcome']}." |
+| 1:45 | *6. OpenStack VM Timing*, the scatter chart | "{life['tp']} of {positive} listed VMs are above a limit, with {life['fp']} false alarms. {caveat}" |
+| 2:15 | Dataset **BGL**, *7. Evaluation*; scroll to the precision-recall curve | "{prediction} {calibration}" |
+| 2:45 | scroll to the forecast error bars, then stop | "Forecasting rates {ratings['Forecasting']['rating'].lower()} too. Next: {fix}collect labelled incidents, add host metrics." |
 
 ## 60-second backup (no live app)
 
-Run `make viewer-static` beforehand and open `reports/day1_viewer.html`, dataset OpenStack.
+Run `make viewer-static` beforehand and open `reports/day1_viewer.html`.
 
-1. *Overview*: "Six agents turn raw logs into health, risk and evidence."
-2. *Predictions*, open the entry for VM {p['instance'][:8]}: "Warned during the build; here are the two log lines and the next step."
-3. *Root Cause*: "The slow step, named."
-4. Close: "Detection works on BGL (F1 {f(ev['test']['f1'])}); prediction there does not beat chance; the VM result rests on 4 labelled cases."
+1. OpenStack, *1. Summary*: "Six agents turn raw logs into findings, each with a confidence rating."
+2. *5. Early Warning*: "We warned during the build of VM {p['instance'][:8]}."
+3. *6. OpenStack VM Timing*: "{life['tp']} of {positive} listed VMs caught, {life['fp']} false alarms."
+4. Close: "{caveat}"
 
 ## Likely judge questions, answered honestly
 
-**Does it predict failures?** On BGL, no: PR-AUC {f(chosen['test_pr_auc'], 3)} against a {f(pred['base_rate_test'], 3)} base rate.
+**Does it predict failures?** On BGL: {prediction} {calibration}
 On OpenStack it warns about slow VM builds a median {risk['median_lead_s']:.1f} s early, which is a narrow thing.
 
-**Why did prediction fail?** We cannot be sure. Models and a simple error threshold are all near chance on
-validation too, which suggests hourly log counts do not carry the signal for when the next alert starts.
+{bug}
+**Does the trend test warn early?** On BGL, {early['runs_with_prior_warning']} of {early['positive_runs']} alert runs were warned in advance.
 
-**Is 4 of 4 overfitting?** Possibly. Limits come only from normal VMs, but we chose to measure timing after
-seeing those four. It needs new incidents.
+**Is catching {life['tp']} of {positive} overfitting?** Possibly. Limits come only from normal VMs, but we chose to measure timing after
+seeing labelled VMs. It needs new incidents.
 
-**Is your root cause right?** On BGL the top component is correct in {root['top1']} of {root['with_alerts']} incidents; picking the one
-with most errors gets {root['most_errors_baseline']}. So it adds little there. The OpenStack step is qualitative.
+**Is your root cause right?** On held-out BGL incidents the top component is correct in {root['top1']} of {root['with_alerts']}; picking the one
+with most errors gets {root['most_errors_baseline']}. The OpenStack step is qualitative.
 
-**Where is the LLM?** Optional. It may choose a query tool or reword text, and anything with a new number or
-file reference is rejected. The demo runs with no key.
+**Where is the LLM?** Optional, and never run with a key here. The demo runs offline.
 
 **Did labels leak into the models?** They are never features. Tests change the labels and the future and
 check that the features do not change.
 
 **Does it scale?** The full {lines:,}-line run takes a few minutes on a laptop with about 1 GB of memory; the
 dashboard reads only aggregates.
-
-**What would you do with another week?** Collect labelled incidents, add host metrics, validate the VM rule on
-unseen data, and test the root-cause ranking against known causes.
 """
 
 

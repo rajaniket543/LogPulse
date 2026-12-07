@@ -225,10 +225,8 @@ def data_section(view: Any, d: dict, datasets: list[dict]) -> None:
 
 # ---------------------------------------------------------------- 3 key events
 
-def events_section(view: Any, d: dict, datasets: list[dict]) -> None:
+def _event_types(view: Any, d: dict, present: list) -> None:
     w, name, s = d["windows"], d["name"], d["summary"]
-    view.note(PROXY_NOTE)
-    present = [t for t in TYPES if w[t[0]].sum() > 0]
     grouped = sc.bucket(w, [t[0] for t in present], 400)
     figure = go.Figure()
     for column, label, colour, pattern in present:
@@ -244,6 +242,16 @@ def events_section(view: Any, d: dict, datasets: list[dict]) -> None:
     view.chart(figure, f"Types with no events here: {', '.join(absent) or 'none'}.",
                "Keyword and level rules per line; one line can have several types.",
                "windows.csv", "event-types")
+
+
+def events_section(view: Any, d: dict, datasets: list[dict]) -> None:
+    w, name, s = d["windows"], d["name"], d["summary"]
+    view.note(PROXY_NOTE)
+    present = [t for t in TYPES if w[t[0]].sum() > 0]
+    if present:
+        _event_types(view, d, present)
+    else:
+        view.text("No line in this dataset matches any key-event rule.")
     if caution := insights.stack_trace_caution(d["data_quality"]):
         view.caution(caution)
 
@@ -330,6 +338,15 @@ def events_section(view: Any, d: dict, datasets: list[dict]) -> None:
 
 # ---------------------------------------------------------------- 4 anomalies
 
+def clicked_episode(clicked: list, count: int) -> int:
+    """The episode behind the clicked marker; the first one when it has no stored evidence."""
+    for value in clicked:
+        if isinstance(value, (list, tuple)):
+            value = value[0] if value else None
+        if value is not None and 0 <= int(value) < count:
+            return int(value)
+    return 0
+
 def anomaly_section(view: Any, d: dict, datasets: list[dict]) -> None:
     w, name, s = d["windows"], d["name"], d["summary"]
     episodes = d["anomalies"] or []
@@ -348,11 +365,16 @@ def anomaly_section(view: Any, d: dict, datasets: list[dict]) -> None:
     inside = np.zeros(len(w), dtype=bool)
     for e in real:
         inside[e["start"]:e["end"] + 1] = True
+    shown = sorted((e for e in real or spikes if e.get("evidence")), key=lambda e: -e["max_z"])
+    episode = np.full(len(w), -1)
+    for number, e in enumerate(shown):
+        episode[e["start"]:e["end"] + 1] = number
     figure.add_trace(go.Scatter(x=w["start"][inside], y=w[signal][inside], mode="markers",
-                                name="anomaly window", marker={"color": sc.ORANGE, "size": 6}))
+                                name="anomaly window", customdata=episode[inside],
+                                marker={"color": sc.ORANGE, "size": 6}))
     peaks = [e["start"] for e in spikes]
     figure.add_trace(go.Scatter(x=w["start"].iloc[peaks], y=w[signal].iloc[peaks], mode="markers",
-                                name="transient spike", marker={"symbol": "diamond-open", "size": 7,
+                                name="transient spike", customdata=episode[peaks], marker={"symbol": "diamond-open", "size": 7,
                                                                 "color": sc.GREY}))
     labelled = s["parse"]["label_kind"] != "none"
     if labelled:
@@ -360,8 +382,6 @@ def anomaly_section(view: Any, d: dict, datasets: list[dict]) -> None:
         figure.add_trace(go.Scatter(x=w["start"][truth], y=np.full(truth.sum(), 0.5 if log else 0),
                                     mode="markers", name="labelled alert",
                                     marker={"symbol": "line-ns-open", "size": 12, "color": sc.BLUE}))
-    shown = sorted((e for e in real or spikes if e.get("evidence")),
-                   key=lambda e: -e["max_z"])
     if shown:
         ids = list(range(len(shown)))
         figure.add_trace(go.Scatter(
@@ -385,7 +405,7 @@ def anomaly_section(view: Any, d: dict, datasets: list[dict]) -> None:
         view.heading("Evidence drawer")
         labels = [f"{e['evidence']['window']['start']}  {e['category']}  ({e['severity']}, "
                   f"{e['kind'].replace('_', ' ')})" for e in shown]
-        default = clicked[0] if clicked and isinstance(clicked[0], int) else 0
+        default = clicked_episode(clicked, len(shown))
         choice = view.select("Episode (click a circle on the chart, or pick here)", labels,
                              f"episode-{default}", default)
         ev = shown[choice]["evidence"]
