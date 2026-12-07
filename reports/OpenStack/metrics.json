@@ -1,0 +1,263 @@
+{
+ "dataset": "OpenStack",
+ "schema_version": 2,
+ "grid": {
+  "unit": "seconds",
+  "width": 60.0,
+  "n": 3864,
+  "window": "1.0 min"
+ },
+ "time_range": [
+  "2017-05-14 19:39:00",
+  "2017-05-17 12:03:00"
+ ],
+ "levels": {
+  "INFO": 204506,
+  "WARN": 3118,
+  "ERROR": 194,
+  "FATAL": 2
+ },
+ "components": {
+  "nova.osapi_compute.wsgi.server": 78330,
+  "nova.virt.libvirt.imagecache": 45298,
+  "nova.compute.manager": 24784,
+  "nova.metadata.wsgi.server": 20403,
+  "nova.compute.claims": 16520,
+  "nova.virt.libvirt.driver": 10336,
+  "nova.compute.resource_tracker": 6956,
+  "nova.api.openstack.compute.server_external_events": 2065,
+  "nova.api.openstack.wsgi": 2064,
+  "nova.scheduler.host_manager": 866,
+  "oslo_service.periodic_task": 192,
+  "keystonemiddleware.auth_token": 6
+ },
+ "n_components": 12,
+ "trends": {
+  "volume": {
+   "median": 134.5,
+   "first_quarter": 19.082815734989648,
+   "last_quarter": 102.51449275362319
+  },
+  "error_rate": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0006193992124584212
+  },
+  "warn_rate": {
+   "median": 0.014925373134328358,
+   "first_quarter": 0.0021289947136286787,
+   "last_quarter": 0.010601612696269712
+  },
+  "key_rate": {
+   "median": 0.008,
+   "first_quarter": 0.0015195077963834115,
+   "last_quarter": 0.0070328641012728
+  },
+  "new_templates": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "restarts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "timeouts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "retries": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "connection_failures": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "slow_requests": {
+   "median": 3.0,
+   "first_quarter": 0.4503105590062112,
+   "last_quarter": 2.3260869565217392
+  },
+  "resource_pressure": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "latency_p95": {
+   "median": 369.79820499999994,
+   "first_quarter": 363.6313542753622,
+   "last_quarter": 354.5231909005763
+  },
+  "latency_ratio_p95": {
+   "median": 0.9773639518514006,
+   "first_quarter": 0.9747099395018594,
+   "last_quarter": 0.9465457198592077
+  }
+ },
+ "transient_spikes": 13,
+ "evaluation": {
+  "mode": "labeled",
+  "tuned": false,
+  "params": {
+   "z_threshold": 3.5,
+   "consecutive_k": 3,
+   "min_events": 3
+  },
+  "train_f1": null,
+  "windows": {
+   "fit": 1384,
+   "test": 387,
+   "test_positive": 7
+  },
+  "test": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 7,
+   "tn": 380,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "false_alarm_rate": 0.0
+  },
+  "baselines": {
+   "flag_everything": {
+    "precision": 0.01808785529715762,
+    "recall": 1.0,
+    "f1": 0.035532994923857864,
+    "false_alarm_rate": 1.0
+   },
+   "random_same_rate": {
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_alarm_rate": 0.0
+   }
+  },
+  "recall_by_size": {
+   "1-2 positive lines": {
+    "windows": 0,
+    "detected": 0
+   },
+   "3 or more": {
+    "windows": 7,
+    "detected": 0
+   }
+  },
+  "incidents": {
+   "positive_runs": 3,
+   "detected": 0,
+   "median_delay_windows": null
+  },
+  "early_warning": {
+   "trend_warnings_in_test": 1,
+   "positive_runs": 3,
+   "runs_with_prior_warning": 0,
+   "median_lead_windows": null,
+   "median_lead": null,
+   "warnings_followed": 0,
+   "chance_followed": 0.06976744186046512,
+   "horizon_windows": 10,
+   "horizon": "10.0 min"
+  },
+  "instances": [
+   {
+    "instance": "544fd51c-4edc-4780-baae-ba1d80a0acfc",
+    "start": "2017-05-14 21:07:00",
+    "windows": 2,
+    "detected": false
+   },
+   {
+    "instance": "ae651dff-c7ad-43d6-ac96-bbcd820ccca8",
+    "start": "2017-05-14 21:08:00",
+    "windows": 2,
+    "detected": false
+   },
+   {
+    "instance": "a445709b-6ad0-40ec-8860-bec60b6ca0c2",
+    "start": "2017-05-14 21:42:00",
+    "windows": 2,
+    "detected": false
+   },
+   {
+    "instance": "1643649d-2f42-4303-bfcd-7798baec19f9",
+    "start": "2017-05-14 21:46:00",
+    "windows": 2,
+    "detected": false
+   }
+  ],
+  "note": "lines naming an injected-anomaly VM instance are positive",
+  "split": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 07:53:15; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 07:53:15"
+ },
+ "runtime": {
+  "seconds": 17.1,
+  "peak_memory_mb": 720
+ },
+ "split": {
+  "kind": "files",
+  "cutoff": 1495007595.248,
+  "fit_files": [
+   "openstack_normal1.log",
+   "openstack_normal2.log"
+  ],
+  "partial_file": "openstack_normal2.log",
+  "description": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 07:53:15; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 07:53:15"
+ },
+ "parse": {
+  "lines_processed": 207820,
+  "lines_total": 207820,
+  "events": 207820,
+  "parse_rate": 1.0,
+  "unparsed": 0,
+  "cleaning": {
+   "removed_empty": 0,
+   "removed_banner": 0,
+   "cleaned_control": 0,
+   "cleaned_whitespace": 128
+  },
+  "label_kind": "openstack_instance",
+  "file_ranges": {
+   "openstack_abnormal.log": [
+    "2017-05-14 19:39:01",
+    "2017-05-14 21:56:25"
+   ],
+   "openstack_normal1.log": [
+    "2017-05-16 00:00:00",
+    "2017-05-16 06:25:02"
+   ],
+   "openstack_normal2.log": [
+    "2017-05-16 15:15:54",
+    "2017-05-17 12:02:35"
+   ]
+  }
+ },
+ "templates": {
+  "engine": "drain3",
+  "templates": 56,
+  "key_event_templates": 5,
+  "event_types": {
+   "error": 198,
+   "warning": 3118,
+   "restart": 0,
+   "timeout": 0,
+   "retry": 0,
+   "connection_failure": 0,
+   "slow_request": 4911,
+   "resource_pressure": 0
+  }
+ },
+ "anomalies": {
+  "total": 0,
+  "by_type": {
+   "error spike": 0,
+   "response-time increase": 0,
+   "resource-pressure (proxy)": 0,
+   "volume/novelty change": 0
+  }
+ },
+ "trend_warnings": 2
+}
