@@ -45,7 +45,39 @@ def _parser() -> argparse.ArgumentParser:
     full.add_argument("--ask", help="a question for the Advisor Agent")
     full.add_argument("--max-lines", type=int, help="default 0: every line")
     full.add_argument("--chunk-size", type=int, help="rows per chunk, default 50,000")
+    live = sub.add_parser("stream", parents=[common], help="replay held-out data as a stream")
+    live.add_argument("--dataset", default="OpenStack")
+    live.add_argument("--speed", type=float, default=0.0,
+                      help="windows per second (1, 10, 100); 0 = as fast as possible")
+    live.add_argument("--limit", type=int, help="stop after this many events")
+    ask = sub.add_parser("advisor", parents=[common], help="ask the Advisor questions")
+    ask.add_argument("--dataset", default="OpenStack")
+    ask.add_argument("--llm", action="store_true", help="let an LLM classify and word")
+    ask.add_argument("question", nargs="*", help="without one, an interactive prompt opens")
     return parser
+
+
+def cmd_advisor(cfg: Config, args: argparse.Namespace) -> int:
+    from . import advisor
+
+    store = advisor.Store(cfg.reports_dir, cfg.processed_dir)
+    if args.dataset not in store.datasets():
+        print(f"{args.dataset} is not analysed. Run: python -m logpulse analyze --dataset {args.dataset}")
+        return 1
+    context: dict = {}
+    questions = [" ".join(args.question)] if args.question else iter(
+        lambda: input("\nask> ").strip(), "")
+    try:
+        for question in questions:
+            answer = advisor.ask(question, args.dataset, store, context, use_llm=args.llm)
+            context = answer["context"]
+            print(f"\nQ: {question}\n{answer['answer']}")
+            for c in answer["citations"]:
+                print(f"  [{c['artifact']}] {c['ref']}")
+            print("trace: " + " | ".join(f"{t['step']}: {t['detail']}" for t in answer["trace"]))
+    except (EOFError, KeyboardInterrupt):
+        print()
+    return 0
 
 
 def cmd_list(cfg: Config) -> int:
@@ -166,6 +198,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 0
         if args.command == "analyze":
             return cmd_analyze(cfg, args)
+        if args.command == "advisor":
+            return cmd_advisor(cfg, args)
+        if args.command == "stream":
+            from .stream import replay
+
+            replay(Path(cfg.reports_dir), Path(cfg.processed_dir), args.dataset, args.speed,
+                   args.limit)
+            return 0
         return cmd_list(cfg) if args.command == "list" else cmd_day1(cfg, args.dataset)
     except (ValueError, OSError) as error:
         print(f"error: {error}")

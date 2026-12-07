@@ -1,6 +1,7 @@
 """Failure Prediction Agent."""
 from __future__ import annotations
 
+import joblib
 import numpy as np
 import pandas as pd
 
@@ -150,7 +151,7 @@ class PredictionAgent(Agent):
         for name, mask in result["split"].items():
             split[mask] = name
         pd.DataFrame({"window": np.arange(len(windows)), "start": windows["start"],
-                      "risk": np.round(result["risk"], 4), "alarm": result["alarm"],
+                      "risk": result["risk"], "alarm": result["alarm"],
                       "outcome": result["target"], "split": split,
                       "errors": windows["errors"], "raw": result["raw"]}).to_parquet(
             state.processed / "risk_windows.parquet", index=False)
@@ -175,6 +176,8 @@ class PredictionAgent(Agent):
         levels["kind"] = "calibrated probability"
         save_json(state.processed / "levels.json", levels)
         state.workspace["level_thresholds"] = levels["thresholds"]
+        joblib.dump({k: result[k] for k in ("model", "burst_level", "top")},
+                    state.processed / "model.joblib")
         state.workspace["window_result"] = result
         state.prediction = PredictionResult("window_model", int(result["alarm"].sum()), {
             "pr_auc": chosen["test_pr_auc"], "base_rate": metrics["base_rate_test"]})

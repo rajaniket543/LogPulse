@@ -7,8 +7,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from . import evidence_graph, lifecycle, query, reflag
-from .artifacts import events_path, load_windows, save_json, summary_of
+from . import advisor, evidence_graph, lifecycle, reflag
+from .artifacts import events_path, load_json, load_windows, save_json, summary_of
 from .config import Config
 from .evaluate_labeled import Z_GRID, split_masks
 from .io import epoch_seconds, iter_events
@@ -16,9 +16,9 @@ from .latency import endpoints
 from .split import Split
 
 ENDPOINTS = 8
-QUESTIONS = ["What's with your logs?", "Top errors", "Which service is at risk?",
-             "What happens next?", "Why was it flagged?", "Show me the evidence",
-             "Compare datasets"]
+QUESTIONS = ["What is wrong with my logs?", "Why is CPU high?", "What should I do?",
+             "Which service is riskiest right now?", "What happened before the failure?",
+             "Show evidence for the top risk"]
 
 
 def detector(summary: dict[str, Any], processed: Path) -> None:
@@ -106,15 +106,55 @@ def data_quality(processed: Path) -> None:
 
 def query_check(reports_dir: str, processed_dir: str, dataset: str) -> None:
     """Do the example questions come back with citations? Correctness is not measured."""
-    store = query.Store(reports_dir, processed_dir)
+    store = advisor.Store(reports_dir, processed_dir)
     rows = []
     for question in QUESTIONS:
-        answer = query.ask(question, dataset, store)
+        answer = advisor.ask(question, dataset, store)
         rows.append({"question": question, "intent": answer["intent"],
                      "citations": len(answer["citations"])})
     save_json(Path(processed_dir) / dataset / "query_check.json", {
         "questions": len(rows), "with_citations": sum(r["citations"] > 0 for r in rows),
         "rows": rows, "correctness_measured": False})
+
+
+SLICE_ROWS = 60_000
+SLICE_COLUMNS = ["source_file", "line_no", "ts", "level", "component", "message", "template_id",
+                 "latency_ms", "event_types"]
+
+
+def stream_slice(summary: dict[str, Any], processed: Path) -> None:
+    """A held-out stretch of events to replay, plus the templates known before it starts."""
+    windows = load_windows(processed)
+    starts = pd.to_datetime(windows["start"])
+    volume = windows["volume"].to_numpy()
+    held = (windows["fit_events"] == 0).to_numpy() & (volume > 0)
+    if summary["split"]["kind"] == "all" or not held.any():
+        held = volume > 0
+    first = int(np.flatnonzero(held)[0])
+    predictions = load_json(processed / "predictions.json") or {}
+    wanted = [p["window"] for p in predictions.get("predictions", []) if held[p["window"]]]
+    if wanted:  # start a little before the first prediction in held-out data
+        first = max(first, min(wanted) - 6)
+    taken = np.cumsum(np.where(np.arange(len(windows)) >= first, volume, 0))
+    last = int(np.searchsorted(taken, SLICE_ROWS, side="right")) - 1
+    last = min(len(windows) - 1, max(last, first + 1))
+    start, end = starts.iloc[first], starts.iloc[last] + pd.Timedelta(
+        seconds=summary["grid"]["width"])
+    parts = []
+    for chunk in iter_events(events_path(processed), SLICE_COLUMNS, 200_000):
+        keep = (chunk["ts"] >= start) & (chunk["ts"] < end)
+        if keep.any():
+            parts.append(chunk[keep])
+    frame = pd.concat(parts).sort_values("ts", kind="stable").head(SLICE_ROWS)
+    frame.to_parquet(processed / "stream_slice.parquet", index=False)
+    templates = pd.read_csv(processed / "templates.csv", keep_default_na=False)
+    meta = load_json(processed / "templates_meta.json") or {"result": {}}
+    known = meta["result"].get("known_templates") or [
+        int(t) for t, seen in zip(templates["template_id"], templates["first_seen"])
+        if seen and pd.Timestamp(seen) < start]
+    save_json(processed / "stream_meta.json", {
+        "start": str(start), "end": str(frame["ts"].iloc[-1]), "events": len(frame),
+        "known_templates": known, "next_template": int(templates["template_id"].max()) + 1})
 
 
 def run(reports_dir: str, processed_dir: str, dataset: str) -> None:
@@ -125,3 +165,4 @@ def run(reports_dir: str, processed_dir: str, dataset: str) -> None:
     vm_steps(processed)
     data_quality(processed)
     query_check(reports_dir, processed_dir, dataset)
+    stream_slice(summary, processed)

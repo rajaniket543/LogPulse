@@ -269,7 +269,7 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
     quiet = test & ~positive
     rate = float(alarm[test].mean())
     return {
-        "model": chosen, "raw": chosen.raw(x), "x": x, "usual": x[train_rows].median(), "risk": risk, "alarm": alarm,
+        "model": chosen, "burst_level": burst_level, "top": top, "raw": chosen.raw(x), "x": x, "usual": x[train_rows].median(), "risk": risk, "alarm": alarm,
         "target": y, "split": part, "positive": positive,
         "metrics": {
             "target": f"a labelled alert run starts within the next {horizon} windows",
