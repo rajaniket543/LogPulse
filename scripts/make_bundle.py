@@ -19,7 +19,9 @@ PROCESSED_FILES = ["windows.csv", "templates.csv", "health.parquet", "risk_windo
                    "vm_risk.json", "vm_lifecycle.csv", "vm_lifecycle.json", "anomalies.json",
                    "early_warnings.json", "agg_components.parquet", "window_scores.parquet",
                    "detector.json", "latency.json", "vm_steps.json", "data_quality.json",
-                   "query_check.json"]
+                   "query_check.json", "services.json", "correlations.json", "timelines.parquet",
+                   "recommendations.json", "levels.json", "stream_slice.parquet",
+                   "stream_meta.json", "model.joblib"]
 
 sys.path.insert(0, str(ROOT / "app"))
 import viewer_data as data  # noqa: E402

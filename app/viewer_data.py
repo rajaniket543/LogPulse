@@ -23,8 +23,10 @@ FILTER_COLUMNS = {"levels": "level", "components": "component", "files": "source
 
 
 def datasets() -> list[str]:
-    return sorted(p.parent.name for p in REPORTS.glob("*/summary.json")
-                  if not p.parent.name.startswith(("_", "synthetic")))
+    names = sorted(p.parent.name for p in REPORTS.glob("*/summary.json")
+                   if not p.parent.name.startswith(("_", "synthetic")))
+    first = ["OpenStack", "BGL"]  # full datasets lead; the others are 2,000-line samples
+    return [n for n in first if n in names] + [n for n in names if n not in first]
 
 
 def events_file(name: str) -> tuple[Path, bool]:

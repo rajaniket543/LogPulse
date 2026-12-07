@@ -22,7 +22,9 @@ REPO = Path(__file__).resolve().parents[1]
 SECTIONS = ["Summary", "Data and Exploration", "Key Events and Metrics", "Anomaly Detection",
             "Early Warning", "OpenStack VM Timing", "Evaluation", "Root Cause",
             "Predictions and Explanations", "Agent Trace and Limits"]
-PAGES = SECTIONS + ["Overview", "Replay", "Ask", "Day 1 Details"]
+LIVE = ["Command Center", "Incident View", "Advisor"]
+PAGES = LIVE + SECTIONS + ["Overview", "Replay", "Day 1 Details"]
+DATASETS = ["BGL", "OpenStack", "Apache"]  # window labels, VM labels, unlabelled
 
 
 @pytest.fixture(scope="module")
@@ -30,7 +32,10 @@ def home(tmp_path_factory):
     root = tmp_path_factory.mktemp("home")
     write_demo(root / "raw")
     write_openstack_vms(root / "raw")
-    for name in ("BGL", "OpenStack"):
+    (root / "raw" / "Apache").mkdir(parents=True)
+    shutil.copy(REPO / "tests" / "fixtures" / "synthetic_apache.log",
+                root / "raw" / "Apache" / "synthetic_Apache.log")
+    for name in DATASETS:
         run_analysis(AnalysisState(name, str(root / "raw"), str(root / "data" / "processed"),
                                    str(root / "reports")))
     write_day1(root / "reports", [])
@@ -44,7 +49,7 @@ def home(tmp_path_factory):
 def open_page(root, dataset, page, monkeypatch):
     monkeypatch.setenv("LOGPULSE_BUNDLE", str(root))
     for name in ("viewer_data", "day1_viewer", "charts_ui", "story", "story_view",
-                 "story_charts"):
+                 "story_charts", "day2"):
         sys.modules.pop(name, None)
     st.cache_data.clear()
     app = AppTest.from_file(str(root / "app" / "app.py"), default_timeout=60)
@@ -53,7 +58,7 @@ def open_page(root, dataset, page, monkeypatch):
     return app.run()
 
 
-@pytest.mark.parametrize("dataset", ["BGL", "OpenStack"])
+@pytest.mark.parametrize("dataset", DATASETS)
 @pytest.mark.parametrize("page", PAGES)
 def test_every_page_renders(home, dataset, page, monkeypatch):
     app = open_page(home, dataset, page, monkeypatch)
@@ -150,13 +155,29 @@ def test_verdicts_follow_the_numbers(home, monkeypatch, tmp_path):
     assert "no usable signal" in text
 
 
-def test_chat_and_replay_interact(home, monkeypatch):
-    app = open_page(home, "BGL", "Ask", monkeypatch)
-    app.chat_input[0].set_value("what happens next").run()
-    assert not app.exception and len(app.chat_message) == 2
+def test_advisor_chat_keeps_context_and_replay_steps(home, monkeypatch):
+    app = open_page(home, "OpenStack", "Advisor", monkeypatch)
+    app.chat_input[0].set_value("Show evidence for P2").run()
+    app.chat_input[0].set_value("What should I do?").run()
+    assert not app.exception and len(app.chat_message) == 4
+    assert any("For P2" in m.value for m in app.markdown)
+    app = open_page(home, "OpenStack", "Command Center", monkeypatch)
+    for _ in range(3):
+        app.button(key="OpenStack-replay-step").click().run()
+    assert not app.exception
+    assert any(m.label == "Time since first warning" for m in app.metric)
     app = open_page(home, "BGL", "Replay", monkeypatch)
     app.slider(key="BGL-slider").set_value(3).run()
     assert not app.exception
+
+
+def test_incident_view_shows_why_what_next_and_lines(home, monkeypatch):
+    app = open_page(home, "OpenStack", "Incident View", monkeypatch)
+    text = " ".join(m.value for m in app.markdown) + " ".join(h.value for h in app.subheader)
+    for part in ("1. Why", "2. Correlated events", "3. Root-cause evidence", "4. What to do",
+                 "5. Raw lines", "Verify first", "Do not assume"):
+        assert part in text, part
+    assert any(".log:" in c.value for c in app.code)
 
 
 def test_bundle_runs_every_section_and_exports(home, monkeypatch, tmp_path):
@@ -169,8 +190,8 @@ def test_bundle_runs_every_section_and_exports(home, monkeypatch, tmp_path):
     assert not list(bundle.rglob("events.parquet")) and not list(bundle.rglob("*.log"))
     assert sum(p.stat().st_size for p in bundle.rglob("*") if p.is_file()) < 50e6
     shutil.copytree(home / "app", bundle / "app")
-    for dataset in ("BGL", "OpenStack"):
-        for page in SECTIONS + ["Day 1 Details"]:
+    for dataset in DATASETS:
+        for page in LIVE + SECTIONS + ["Day 1 Details"]:
             app = open_page(bundle, dataset, page, monkeypatch)
             assert not app.exception, (dataset, page, [e.value for e in app.exception])
             assert not [i.value for i in app.info if i.value.startswith("Run ")]
@@ -183,5 +204,6 @@ def test_bundle_runs_every_section_and_exports(home, monkeypatch, tmp_path):
     page = (bundle / "reports" / "day1_viewer.html").read_text()
     for number, title in enumerate(SECTIONS, 1):
         assert f"{number}. {title}" in page
+    assert "Command Center" in page and "Incident View" in page
     assert "<script src=" not in page  # self-contained
     assert "Confidence" in (bundle / "reports" / "summary_BGL.html").read_text()

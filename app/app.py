@@ -17,11 +17,12 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "src"))
 
 import charts_ui as ui  # noqa: E402
+import day2  # noqa: E402
 import story  # noqa: E402
 import day1_viewer as day1  # noqa: E402
 import viewer_data as data  # noqa: E402
 from story_view import StreamlitView  # noqa: E402
-from logpulse import health, insights, query  # noqa: E402
+from logpulse import health, insights  # noqa: E402
 
 load = st.cache_data(data.part)
 load_report = st.cache_data(data.report_part)
@@ -150,40 +151,12 @@ def replay(name: str, s: dict) -> None:
     st.fragment(run_every=1.0 if playing else None)(frame)()
 
 
-EXAMPLES = ["What's with your logs?", "Top errors", "Which service is at risk?",
-            "Why was A1 flagged?", "What happens next?", "Show evidence for A1",
-            "Compare datasets"]
-
-
-def ask_page(name: str, s: dict) -> None:
-    st.caption("Offline keyword router; every answer is built from analysis artifacts.")
-    key = f"{name}-chat"
-    history = st.session_state.setdefault(key, [])
-    examples = [e for e in EXAMPLES]
-    if s.get("lifecycle"):
-        first = s["lifecycle"]["flagged"][0]["instance"][:8]
-        examples = [e.replace("A1", first if "Why" in e else "S1") for e in examples]
-    cols = st.columns(4)
-    asked = None
-    for i, example in enumerate(examples):
-        if cols[i % 4].button(example, key=f"{name}-ex{i}"):
-            asked = example
-    asked = st.chat_input("Ask about the logs") or asked
-    if asked:
-        store = query.Store(data.REPORTS, data.PROCESSED)
-        history.append((asked, query.ask(asked, name, store)))
-    for question, answer in history[-6:]:
-        st.chat_message("user").write(question)
-        with st.chat_message("assistant"):
-            st.markdown(answer["answer"])
-            st.caption(f"{answer['dataset']} | intent: {answer['intent']} | {answer['routed_by']} "
-                       f"| cites {len(answer['citations'])} line(s)")
-
-
-EXTRA = {"Overview": overview, "Replay": replay, "Ask": ask_page, "Day 1 Details": day1.render}
+EXTRA = {"Overview": overview, "Replay": replay, "Day 1 Details": day1.render}
+LIVE = ["Command Center", "Incident View", "Advisor"]
 NAMES = [title for title, _ in story.SECTIONS]
-PAGES = NAMES + list(EXTRA)
-ALIASES = {"Predictions": "Predictions and Explanations", "Agent Trace": "Agent Trace and Limits"}
+PAGES = LIVE + NAMES + list(EXTRA)
+ALIASES = {"Predictions": "Predictions and Explanations", "Agent Trace": "Agent Trace and Limits",
+           "Ask": "Advisor"}
 
 
 @st.cache_data(show_spinner="Loading artifacts...")
@@ -228,6 +201,36 @@ def export_button(name: str) -> None:
                                key=f"dl-{path.name}", on_click="ignore")
 
 
+def live_page(name: str, page: str, presenter: bool) -> None:
+    """Command Center, Incident View and Advisor, with their own three-step path."""
+    index = LIVE.index(page)
+    left, middle, right = st.columns([1, 4, 1])
+    if index:
+        left.button("← Back", key="live-back", on_click=go_to, args=(LIVE[index - 1],))
+    middle.progress((index + 1) / len(LIVE),
+                    text="Logs in → correlate → predict → recommend → ask. Step "
+                         f"{index + 1} of {len(LIVE)}: {page}")
+    next_page = LIVE[index + 1] if index + 1 < len(LIVE) else NAMES[0]
+    right.button("Next →", key="live-next", on_click=go_to, args=(next_page,), type="primary",
+                 help=next_page)
+    facts = load_story(name, stamp(name))
+    if not story.ready(facts):
+        st.info("Run `python -m logpulse analyze --dataset all` first.")
+        return
+    d = day2.load(name)
+    if d["services"] is None:
+        st.info(f"Run `python -m logpulse analyze --dataset {name}` first.")
+        return
+    view = StreamlitView(f"{name}-live{index}", presenter)
+    if page == "Command Center":
+        day2.live_replay(name, d, f"{name}-replay")
+        day2.command_center(view, name, d, facts)
+    elif page == "Incident View":
+        day2.incident_view(view, name, d, facts)
+    else:
+        day2.advisor_chat(name, view)
+
+
 def story_page(name: str, page: str, names: list[str], presenter: bool) -> None:
     datasets = [load_story(n, stamp(n)) for n in names]
     if not all(story.ready(d) for d in datasets):
@@ -237,6 +240,8 @@ def story_page(name: str, page: str, names: list[str], presenter: bool) -> None:
     stepper(page, "top")
     if page == "Summary":
         export_button(name)
+    if page == "Evaluation":
+        day2.evaluation_extra(StreamlitView(f"{name}-day2", presenter), current, datasets)
     dict(story.SECTIONS)[page](StreamlitView(f"{name}-{NAMES.index(page)}", presenter), current,
                                datasets)
     stepper(page, "bottom")
@@ -255,7 +260,7 @@ def main() -> None:
     name = st.sidebar.selectbox("Dataset", names,
                                 index=names.index(wanted) if wanted in names else 0)
     page = st.sidebar.radio("Section", PAGES, key="page", format_func=lambda p: (
-        f"{NAMES.index(p) + 1}. {p}" if p in NAMES else f"More: {p}"))
+        f"{NAMES.index(p) + 1}. {p}" if p in NAMES else p if p in LIVE else f"More: {p}"))
     presenter = st.sidebar.toggle("Presenter mode (large text)",
                                   value=st.query_params.get("presenter") == "1")
     if presenter:
@@ -267,6 +272,8 @@ def main() -> None:
     st.title(f"LogPulse · {name} · {page}")
     if page in EXTRA:
         EXTRA[page](name, load_summary(name))
+    elif page in LIVE:
+        live_page(name, page, presenter)
     else:
         story_page(name, page, names, presenter)
 

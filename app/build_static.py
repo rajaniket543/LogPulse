@@ -11,6 +11,7 @@ from plotly.offline import get_plotlyjs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import day2  # noqa: E402
 import story  # noqa: E402
 import viewer_data as data  # noqa: E402
 from story_view import HtmlView  # noqa: E402
@@ -81,8 +82,17 @@ def story_pages(name: str, datasets: list[dict]) -> dict[str, str]:
     if current is None:
         return {}
     pages = {}
+    extra = day2.load(name)
+    for title, build_page in (("Command Center", day2.command_center),
+                              ("Incident View", day2.incident_view), ("Advisor", day2.advisor_page)):
+        if extra["services"] is not None:
+            view = HtmlView(f"{name}-{title[:3]}")
+            build_page(view, name, extra, current)
+            pages[title] = view.html()
     for number, (title, build_section) in enumerate(story.SECTIONS, 1):
         view = HtmlView(f"{name}-{number}")
+        if title == "Evaluation":
+            day2.evaluation_extra(view, current, datasets)
         build_section(view, current, datasets)
         pages[f"{number}. {title}"] = view.html()
     return pages

@@ -106,7 +106,12 @@ def test_a_click_opens_the_matching_episode():
 
     pytest.importorskip("plotly")
     sys.path.insert(0, str(REPO / "app"))
-    from story import clicked_episode
+    try:
+        from story import clicked_episode
+    finally:  # app modules remember their data folder: leave none behind for other tests
+        sys.path.remove(str(REPO / "app"))
+        for name in ("story", "story_charts", "viewer_data", "charts_ui"):
+            sys.modules.pop(name, None)
 
     assert clicked_episode([7], 10) == 7 and clicked_episode([[3]], 10) == 3
     assert clicked_episode([-1], 10) == 0 and clicked_episode([None], 10) == 0
