@@ -1,7 +1,8 @@
 # How LogPulse is built
 
 Written from a read-only review of the code on branch `full-demo` (commit `8e513b8`) and the
-artifacts on disk. Line numbers are `file:line` at that commit. "Review check" marks a number
+artifacts on disk; sections 1, 6 and 7 were updated for the story dashboard on branch
+`story-dashboard`. Line numbers are `file:line` at the reviewed commit. "Review check" marks a number
 computed during this review that is not stored in any report. Tests were not re-run for this review.
 
 **Read this before presenting.** The BGL failure-prediction scores are reversed by the calibration
@@ -37,15 +38,18 @@ LogPulse/
 │   ├── aggregate.py, evidence_graph.py         per window and component totals; root cause
 │   ├── predict.py, forecast.py, health.py      risk models, trend forecast, health tiles
 │   ├── recommend.py, query.py, llm.py          "what next" rules, questions, optional LLM
+│   ├── insights.py, reflag.py, exports.py      verdicts from numbers; re-thresholding; chart data
 │   └── report.py, charts.py, mdhtml.py, artifacts.py, synthetic.py   output and test data
 ├── app/
-│   ├── app.py               Streamlit dashboard (7 pages)
+│   ├── app.py               Streamlit dashboard: 10 story sections, stepper, 4 extra pages
+│   ├── story.py             the ten sections, written once for dashboard and static page
+│   ├── story_view.py, story_charts.py   the two renderers; chart style and colours
 │   ├── day1_viewer.py       the "Day 1 Details" tabs
 │   ├── charts_ui.py         tiles, heatmap, line charts, graph drawing (networkx layout)
 │   ├── viewer_data.py       read-only loading; LOGPULSE_BUNDLE switches the data root
 │   └── build_static.py      self-contained HTML backup
 ├── scripts/                 make_bundle, make_deck, screenshots, check_links
-├── tests/                   10 test modules, synthetic fixtures, one real-line fixture
+├── tests/                   11 test modules, synthetic fixtures, one real-line fixture
 ├── docs/                    this file, results, demo script, presentation, checklists, screenshots
 ├── reports/<Dataset>/       tracked: report.md, metrics.json, analysis.json, agent_trace.*, charts
 ├── data/raw/                your logs (ignored by git)
@@ -520,24 +524,35 @@ From `reports/<D>/metrics.json` and `analysis.json`.
 
 ## 6. Dashboard and demo
 
-| page (`app/app.py`) | reads |
-|---|---|
-| Overview | `health.parquet`, `analysis.json`, `summary.json`, `prediction.json`, `predictions.json`, `windows.csv` |
-| Replay | `health.parquet`, `windows.csv`, `risk_windows.parquet`, `predictions.json` |
-| Predictions | `predictions.json`, `prediction.json`, `vm_risk.json`, `risk_windows.parquet`, `forecast.json` |
-| Root Cause | `rootcause.json` |
-| Ask | `query.Store`: `summary.json`, `predictions.json`, `rootcause.json`, `health.parquet`, `forecast.json` |
-| Agent Trace | `agent_trace.json` |
-| Day 1 Details (`day1_viewer.render`) | `summary.json`, `events.parquet` or `events_sample.parquet`, `windows.csv`, `vm_lifecycle.csv`, `day1_summary.md`, `candidate_signals.md` |
+`app/app.py` shows ten sections from `app/story.py` (`SECTIONS`), in order, with a stepper:
 
-- **Bundle** (`scripts/make_bundle.py`): the report and processed files listed in `REPORT_FILES` and
-  `PROCESSED_FILES`, charts, and an event sample (first 4,000 rows, first 4,000 errors, first 4,000
-  labelled). About 4.7 MB, limit 50 MB, no raw logs. It still contains quoted log lines.
-- **Docker**: `Dockerfile` (python:3.14-slim, `requirements-demo.txt`, app, src, bundle) and
-  `docker-compose.yml` (port 8501). **Never built**: Docker is not installed here.
-- **Static backup** (`app/build_static.py`): `reports/day1_viewer.html`, with overview,
-  predictions (last 20), root cause (15), agent run and the Day 1 tabs. It needs the full
-  `events.parquet` (`log_sample`), so it cannot be built from the bundle alone.
+| section | reads |
+|---|---|
+| 1 Summary | `metrics.json`, `analysis.json`, `early_warnings.json`, `predictions.json`, `data_quality.json`, `query_check.json` |
+| 2 Data and Exploration | `summary.json`, `metrics.json`, `windows.csv`, `templates.csv` |
+| 3 Key Events and Metrics | `windows.csv`, `detector.json`, `latency.json`, `agg_components.parquet` |
+| 4 Anomaly Detection | `windows.csv`, `anomalies.json`, `window_scores.parquet`, `detector.json` |
+| 5 Early Warning | `early_warnings.json`, `vm_risk.json`, `vm_steps.json`, `prediction.json` |
+| 6 OpenStack VM Timing | `vm_lifecycle.csv`, `metrics.json`, `vm_steps.json`, `rootcause.json` |
+| 7 Evaluation | `metrics.json`, `window_scores.parquet`, `risk_windows.parquet`, `prediction.json`, `forecast.json` |
+| 8 Root Cause | `rootcause.json` |
+| 9 Predictions and Explanations | `predictions.json`, `analysis.json` |
+| 10 Agent Trace and Limits | `agent_trace.json`, `summary.json`, this file |
+
+Overview, Replay, Ask and Day 1 Details remain under "More".
+
+- **Verdicts** (`insights.py`): ratings, headline sentences and cautions are functions of the JSON
+  files. The rules are `insights.RULES`.
+- **Exports** (`exports.run`, called at the end of `analyze`): `window_scores.parquet`,
+  `detector.json`, `latency.json`, `vm_steps.json`, `data_quality.json`, `query_check.json`.
+- **Bundle** (`scripts/make_bundle.py`): reports, processed artifacts, charts, an event sample and
+  this file. About 7 MB, limit 50 MB, no raw logs. It still contains quoted log lines.
+- **Static backup** (`app/build_static.py`): `reports/day1_viewer.html`, all ten sections with
+  pickers at their defaults, plus the Day 1 tabs. Self-contained.
+- **Export** (`build_static.export_summary`): section 1 as HTML and, with Chrome, a one-page PDF.
+- **PNG downloads** need kaleido and Chrome (`story_view.png_available`); otherwise the chart
+  toolbar's camera button is used.
+- **Docker**: `Dockerfile` and `docker-compose.yml`. **Never built**: Docker is not installed here.
 
 ## 7. Honest gaps
 
@@ -570,20 +585,22 @@ positive (+0.93) and unaffected.
   (`agents/explain.py:75-78`) before `verify` compares them, so the text comparison cannot fail.
   Only existence in the parsed events is tested, for references that were taken from those events.
   It covers prediction evidence only.
-- **Root cause 225 of 303** includes the training period. Held-out incidents only (review check):
-  83 of 113, against 82 for most-errors and 58 for always-KERNEL. The "truth" is where the alert
-  lines are, in windows that overlap the ranking's input, not a known cause.
+- **Root cause 225 of 303** includes the training period. Held-out incidents only: 83 of 113,
+  against 82 for most-errors and 58 for always-KERNEL (`rootcause.json`, shown on the dashboard).
+  The "truth" is where the alert lines are, in windows that overlap the ranking's input, not a
+  known cause.
 - **LLM rewording** has no visible effect: the reworded `summary` field is not shown by the
   dashboard, static page or chat. The LLM paths were never run with a key.
 - `query.py` docstring says "tool calling"; it parses JSON out of a text reply.
 - **Parsers**: 14 of 16 are unverified. The synthetic-injection path for unlabelled data has never
   run on real data.
 - **Docker** never built. **Slides** (`presentation.pptx`) never rendered or looked at.
-- Demo script: "Every node opens the real log lines". Incident, hardware and VM root nodes carry no
-  lines.
+- Evidence graphs: incident, hardware and VM root nodes carry no log lines.
+- Anomaly evidence is stored for the 200 strongest anomalies only (`evidence.MAX_ITEMS`).
 - Slide 3: "Learning uses training data only". Not quite (3.1, 7.3).
-- Bundle notice in `day1_viewer.logs_tab` says the sample includes cited lines;
-  `make_bundle.sample_events` does not add them.
+- In-progress VM alarms raised by a missing "VM Started" show a very low risk: the figure is a
+  survival estimate from build time that ignores the missing event.
+- The threshold sliders score held-out data; they are for exploring, not tuning.
 - Documentation drift: `FORMATS.md` gives VM limits from 1,725 VMs (22.31, 8.39, 1.74 s) and
   `candidate_signals.md` uses 22.31 s; current outputs say 1,722 builds, 22.28, 8.40, 1.73 s.
   `DAY1.md` says Day 1 decisions go to `agent_trace` (now `pipeline_trace`).
@@ -604,8 +621,8 @@ positive (+0.93) and unaffected.
   `ALARM_BUDGET`, `forecast.HORIZON` and `TOLERANCE`, ranking weights and `LOOKBACK`,
   `health.LOOKBACK`, `vmrisk.ALARM_PROBABILITY`, severity cut-offs, drain3 settings.
 - `rootcause._vm_incidents` builds a fresh `Config()`, ignoring `--config`.
-- Hard-coded text: "4 VMs" in the lifecycle caveat, dashboard, static page and deck; verdict
-  sentences on slides ("does not beat chance", "barely beats") that do not change with the numbers.
+- Counts and verdicts on screen are derived from artifacts (`tests/test_story.py` checks for the
+  earlier literals). The rating thresholds themselves are hand-set (`insights.py`).
 - Splitting depends on file names containing "normal" and "abnormal".
 - `recommend` rule `app` matches that substring anywhere.
 - Only the first 40 lines per VM are kept (`lifecycle.MAX_TIMELINE`).

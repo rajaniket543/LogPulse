@@ -3,8 +3,9 @@
 Predictive incident intelligence from logs: six agents that parse, detect, correlate, predict,
 explain and answer questions, offline, with every claim traceable to a log line.
 
-**Read this first:** detection works moderately on BlueGene/L; failure *prediction* there does not
-beat chance; the OpenStack slow-VM warning rests on 4 labelled cases. See
+**Read this first:** detection works moderately on BlueGene/L; failure *prediction* there is
+unreliable (its calibration reverses the ranking); the OpenStack slow-VM warning rests on very few
+labelled cases. See
 [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Setup
@@ -42,6 +43,7 @@ python -m logpulse analyze --dataset BGL --ask "which service is at risk"
 make demo-bundle                 # slim bundle without raw logs (about 5 MB) in demo/bundle/
 make demo                        # dashboard from the bundle, offline
 make viewer-static               # self-contained backup: reports/day1_viewer.html
+make export DATASET=BGL          # one-page summary: reports/summary_BGL.html and .pdf
 docker compose up --build        # run `make demo-bundle` first; the build needs a network
 ```
 
