@@ -48,6 +48,13 @@ class Engine:
         self.latency = LatencyBaseline.from_dict(self.summary["templates"]["latency"])
         meta = load_json(folder / "stream_meta.json") or {}
         self.template_map: dict[str, int] = {}
+        self.patterns_of: list[tuple[re.Pattern, int]] = []
+        if (folder / "templates.csv").is_file():  # shapes learned in training, for raw lines
+            known = pd.read_csv(folder / "templates.csv", keep_default_na=False)
+            for r in known.itertuples():
+                self.template_map.setdefault(mask(str(r.example)), int(r.template_id))
+                shape = re.escape(str(r.template)).replace(re.escape("<*>"), r"\S+?")
+                self.patterns_of.append((re.compile(shape + r"$"), int(r.template_id)))
         self.seen = set(meta.get("known_templates", []))
         self.next_template = int(meta.get("next_template", 1))
         self.model = None
@@ -105,8 +112,10 @@ class Engine:
         """For raw lines (the log tailer): a known shape, else a new template."""
         key = mask(message)
         if key not in self.template_map:
-            self.template_map[key] = self.next_template
-            self.next_template += 1
+            found = next((t for pattern, t in self.patterns_of if pattern.match(key)), None)
+            if found is None:
+                found, self.next_template = self.next_template, self.next_template + 1
+            self.template_map[key] = found
         return self.template_map[key]
 
     def push(self, event: dict[str, Any]) -> list[dict]:
@@ -116,6 +125,10 @@ class Engine:
         window = int((ts - self.origin) // self.width)
         if self.index is None:
             self.index = window
+        if window - self.index > HISTORY:  # a very long silence: do not walk through it
+            self.history, self.components, self.run_length = [], [], 0
+            self.index = window
+            self._reset_window()
         while window > self.index:  # every window that ended before this event
             self._close_window()
         self.now = ts

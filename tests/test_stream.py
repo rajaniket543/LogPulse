@@ -72,3 +72,32 @@ def test_chunked_parse_equals_parsing_in_one_piece(built, tmp_path, name):
     left = pd.concat(iter_events(tmp_path / "a.parquet"), ignore_index=True)
     right = pd.concat(iter_events(tmp_path / "b.parquet"), ignore_index=True)
     pd.testing.assert_frame_equal(left, right)
+
+
+def test_worker_tails_a_folder_without_writing_to_it(built, tmp_path):
+    import io
+    import json
+    import shutil
+
+    from logpulse import worker
+
+    root = tmp_path / "root"
+    shutil.copytree(built / "reports", root / "reports")
+    shutil.copytree(built / "processed", root / "data" / "processed")
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    source = sorted((built / "raw" / "OpenStack").glob("*abnormal*.log"))[0]
+    shutil.copy(source, logs / "live.log")
+    before = (logs / "live.log").read_bytes()
+    out = io.StringIO()
+    engine = worker.run(logs, root, "OpenStack", from_start=True, once=True, out=out)
+    rows = [json.loads(x) for x in out.getvalue().splitlines()]
+    assert rows[-1]["type"] == "done" and rows[-1]["events"] > 0
+    assert any(r["type"] == "vm_alarm" for r in rows) and engine.cards
+    assert (logs / "live.log").read_bytes() == before and [p.name for p in logs.iterdir()] == ["live.log"]
+
+    tail = worker.Tail(logs, from_start=False)  # only what is appended from now on
+    assert list(tail.read()) == []
+    with open(logs / "live.log", "a") as handle:
+        handle.write("a new line\nhalf a li")
+    assert [line for _, _, line in tail.read()] == ["a new line"]
