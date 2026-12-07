@@ -177,7 +177,10 @@ class ExplanationAgent(Agent):
                 "id": f"P{number}", "kind": "slow VM build", "window": row["window"],
                 "instance": row["instance"], "time": str(pd.Timestamp(int(alarm_time), unit="s")),
                 "risk": row["probability"], "horizon": f"before {model['limit_build']:.1f} s",
-                "headline": f"VM {row['instance'][:8]} likely to exceed the build limit",
+                "headline": (f"VM {row['instance'][:8]} likely to exceed the build limit"
+                             if row["probability"] >= 0.5 else
+                             f"VM {row['instance'][:8]} is late to start; its build may exceed "
+                             "the limit"),
                 "summary": f"VM {row['instance'][:8]}: {why[0]['text']}.",
                 "why": why, "ranking": [], "evidence": evidence,
                 "graph_path": [f"VM {row['instance'][:8]}", step, "nova-compute"],
