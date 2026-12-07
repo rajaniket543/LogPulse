@@ -1,0 +1,7 @@
+*
+!requirements-demo.txt
+!.streamlit
+!app
+!src
+!demo/bundle
+**/__pycache__

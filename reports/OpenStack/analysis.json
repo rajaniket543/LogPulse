@@ -1,0 +1,184 @@
+{
+ "dataset": "OpenStack",
+ "engine": "LangGraph",
+ "evaluation": {
+  "mode": "labeled",
+  "tuned": false,
+  "params": {
+   "z_threshold": 3.5,
+   "consecutive_k": 3,
+   "min_events": 3
+  },
+  "train_f1": null,
+  "windows": {
+   "fit": 1195,
+   "test": 576,
+   "test_positive": 7
+  },
+  "test": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 7,
+   "tn": 569,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0,
+   "false_alarm_rate": 0.0
+  },
+  "baselines": {
+   "flag_everything": {
+    "precision": 0.012152777777777778,
+    "recall": 1.0,
+    "f1": 0.024013722126929676,
+    "false_alarm_rate": 1.0
+   },
+   "random_same_rate": {
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_alarm_rate": 0.0
+   }
+  },
+  "recall_by_size": {
+   "1-2 positive lines": {
+    "windows": 0,
+    "detected": 0
+   },
+   "3 or more": {
+    "windows": 7,
+    "detected": 0
+   }
+  },
+  "incidents": {
+   "positive_runs": 3,
+   "detected": 0,
+   "median_delay_windows": null
+  },
+  "early_warning": {
+   "trend_warnings_in_test": 1,
+   "positive_runs": 3,
+   "runs_with_prior_warning": 0,
+   "median_lead_windows": null,
+   "warnings_followed": 0,
+   "chance_followed": 0.046875,
+   "horizon_windows": 10,
+   "median_lead": null,
+   "horizon": "10.0 min"
+  },
+  "note": "lines naming an injected-anomaly VM instance are positive",
+  "split": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07",
+  "k_comparison": [],
+  "vm": {
+   "vms": 344,
+   "positive": 4,
+   "listed_but_not_in_test": [],
+   "unmeasured": 1,
+   "methods": {
+    "window detector": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 4,
+     "tn": 340,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "false_alarm_rate": 0.0,
+     "false_positives_abnormal_log": 0,
+     "normal_vms_abnormal_log": 194,
+     "false_positives_heldout_normal": 0,
+     "normal_vms_heldout_normal": 146,
+     "baselines": {
+      "flag_everything": {
+       "precision": 0.011627906976744186,
+       "recall": 1.0,
+       "f1": 0.022988505747126436,
+       "false_alarm_rate": 1.0
+      },
+      "random_same_rate": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": 0.0,
+       "false_alarm_rate": 0.0
+      }
+     }
+    },
+    "lifecycle timing": {
+     "tp": 4,
+     "fp": 11,
+     "fn": 0,
+     "tn": 329,
+     "precision": 0.26666666666666666,
+     "recall": 1.0,
+     "f1": 0.42105263157894735,
+     "false_alarm_rate": 0.03235294117647059,
+     "false_positives_abnormal_log": 4,
+     "normal_vms_abnormal_log": 194,
+     "false_positives_heldout_normal": 7,
+     "normal_vms_heldout_normal": 146,
+     "baselines": {
+      "flag_everything": {
+       "precision": 0.011627906976744186,
+       "recall": 1.0,
+       "f1": 0.022988505747126436,
+       "false_alarm_rate": 1.0
+      },
+      "random_same_rate": {
+       "precision": 0.011627906976744186,
+       "recall": 0.0436046511627907,
+       "f1": 0.01835985312117503,
+       "false_alarm_rate": 0.0436046511627907
+      }
+     }
+    }
+   },
+   "fit_vms": 1725,
+   "fit_flagged_by_lifecycle": 63
+  }
+ },
+ "rootcause": {
+  "vms": {
+   "listed_vms": 4,
+   "slowest_step_counts": {
+    "image to hypervisor start": 4
+   },
+   "note": "qualitative: the labels name the VMs but not which service caused it"
+  }
+ },
+ "vm_risk": {
+  "model": {
+   "n": 1722,
+   "crossing": 22.04200005531311,
+   "limit_build": 22.276159961223602,
+   "median_build": 20.523500084877014,
+   "limit_start": 15.216849679946899,
+   "median_start": 13.727999925613403
+  },
+  "held_out_vms": 342,
+  "predicting_slow_build": {
+   "tp": 9,
+   "fp": 4,
+   "fn": 0,
+   "tn": 329,
+   "precision": 0.6923076923076923,
+   "recall": 1.0
+  },
+  "against_labels": {
+   "tp": 4,
+   "fp": 9,
+   "fn": 0,
+   "tn": 329,
+   "precision": 0.3076923076923077,
+   "recall": 1.0
+  },
+  "median_lead_s": 12.38,
+  "base_rate_slow": 0.02631578947368421
+ },
+ "predictions": {
+  "count": 13,
+  "correct": 9
+ },
+ "citations": {
+  "cited": 26,
+  "unverified": 0
+ }
+}

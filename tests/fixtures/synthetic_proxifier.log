@@ -1,0 +1,132 @@
+[11.14 22:13:20] chrome.exe - proxy.example.test:5000 close, 500 bytes sent, 900 bytes received, lifetime 00:01
+[11.14 22:13:50] chrome.exe - proxy.example.test:5001 close, 501 bytes sent, 901 bytes received, lifetime 00:01
+[11.14 22:14:20] chrome.exe - proxy.example.test:5002 close, 502 bytes sent, 902 bytes received, lifetime 00:01
+[11.14 22:15:20] chrome.exe - proxy.example.test:5000 close, 503 bytes sent, 903 bytes received, lifetime 00:01
+[11.14 22:15:50] chrome.exe - proxy.example.test:5001 close, 504 bytes sent, 904 bytes received, lifetime 00:01
+[11.14 22:16:20] chrome.exe - proxy.example.test:5002 close, 505 bytes sent, 905 bytes received, lifetime 00:01
+[11.14 22:17:20] chrome.exe - proxy.example.test:5000 close, 506 bytes sent, 906 bytes received, lifetime 00:01
+[11.14 22:17:40] chrome.exe - proxy.example.test:5001 close, 507 bytes sent, 907 bytes received, lifetime 00:01
+[11.14 22:18:00] chrome.exe - proxy.example.test:5002 close, 508 bytes sent, 908 bytes received, lifetime 00:01
+[11.14 22:18:20] chrome.exe - proxy.example.test:5000 close, 509 bytes sent, 909 bytes received, lifetime 00:01
+[11.14 22:18:40] chrome.exe - proxy.example.test:5001 close, 510 bytes sent, 910 bytes received, lifetime 00:01
+[11.14 22:19:00] chrome.exe - proxy.example.test:5002 close, 511 bytes sent, 911 bytes received, lifetime 00:01
+[11.14 22:19:20] chrome.exe - proxy.example.test:5000 close, 512 bytes sent, 912 bytes received, lifetime 00:01
+[11.14 22:19:40] chrome.exe - proxy.example.test:5001 close, 513 bytes sent, 913 bytes received, lifetime 00:01
+[11.14 22:20:00] chrome.exe - proxy.example.test:5002 close, 514 bytes sent, 914 bytes received, lifetime 00:01
+[11.14 22:20:20] chrome.exe - proxy.example.test:5000 close, 515 bytes sent, 915 bytes received, lifetime 00:01
+[11.14 22:20:40] chrome.exe - proxy.example.test:5001 close, 516 bytes sent, 916 bytes received, lifetime 00:01
+[11.14 22:21:00] chrome.exe - proxy.example.test:5002 close, 517 bytes sent, 917 bytes received, lifetime 00:01
+[11.14 22:21:20] chrome.exe - proxy.example.test:5000 close, 518 bytes sent, 918 bytes received, lifetime 00:01
+[11.14 22:21:50] chrome.exe - proxy.example.test:5001 close, 519 bytes sent, 919 bytes received, lifetime 00:01
+[11.14 22:22:20] chrome.exe - proxy.example.test:5002 close, 520 bytes sent, 920 bytes received, lifetime 00:01
+[11.14 22:23:20] chrome.exe - proxy.example.test:5000 close, 521 bytes sent, 921 bytes received, lifetime 00:01
+[11.14 22:23:40] chrome.exe - proxy.example.test:5001 close, 522 bytes sent, 922 bytes received, lifetime 00:01
+[11.14 22:24:00] chrome.exe - proxy.example.test:5002 close, 523 bytes sent, 923 bytes received, lifetime 00:01
+[11.14 22:24:20] chrome.exe - proxy.example.test:5000 close, 524 bytes sent, 924 bytes received, lifetime 00:01
+[11.14 22:25:20] chrome.exe - proxy.example.test:5001 close, 525 bytes sent, 925 bytes received, lifetime 00:01
+[11.14 22:25:40] chrome.exe - proxy.example.test:5002 close, 526 bytes sent, 926 bytes received, lifetime 00:01
+[11.14 22:26:00] chrome.exe - proxy.example.test:5000 close, 527 bytes sent, 927 bytes received, lifetime 00:01
+[11.14 22:26:20] chrome.exe - proxy.example.test:5001 close, 528 bytes sent, 928 bytes received, lifetime 00:01
+[11.14 22:26:40] chrome.exe - proxy.example.test:5002 close, 529 bytes sent, 929 bytes received, lifetime 00:01
+[11.14 22:27:00] chrome.exe - proxy.example.test:5000 close, 530 bytes sent, 930 bytes received, lifetime 00:01
+[11.14 22:27:20] chrome.exe - proxy.example.test:5001 close, 531 bytes sent, 931 bytes received, lifetime 00:01
+[11.14 22:28:20] chrome.exe - proxy.example.test:5002 close, 532 bytes sent, 932 bytes received, lifetime 00:01
+[11.14 22:28:40] chrome.exe - proxy.example.test:5000 close, 533 bytes sent, 933 bytes received, lifetime 00:01
+[11.14 22:29:00] chrome.exe - proxy.example.test:5001 close, 534 bytes sent, 934 bytes received, lifetime 00:01
+[11.14 22:29:20] chrome.exe - proxy.example.test:5002 close, 535 bytes sent, 935 bytes received, lifetime 00:01
+[11.14 22:29:50] chrome.exe - proxy.example.test:5000 close, 536 bytes sent, 936 bytes received, lifetime 00:01
+[11.14 22:30:20] chrome.exe - proxy.example.test:5001 close, 537 bytes sent, 937 bytes received, lifetime 00:01
+[11.14 22:30:50] chrome.exe - proxy.example.test:5002 close, 538 bytes sent, 938 bytes received, lifetime 00:01
+[11.14 22:31:20] chrome.exe - proxy.example.test:5000 close, 539 bytes sent, 939 bytes received, lifetime 00:01
+[11.14 22:31:26] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:31:33] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:31:40] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:31:46] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:31:53] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:32:00] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:32:06] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:32:13] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:32:20] chrome.exe - proxy.example.test:5000 close, 548 bytes sent, 948 bytes received, lifetime 00:01
+[11.14 22:32:26] chrome.exe - proxy.example.test:5001 close, 549 bytes sent, 949 bytes received, lifetime 00:01
+[11.14 22:32:32] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:32:38] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:32:44] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:32:50] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:32:56] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:33:02] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:33:08] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:33:14] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:33:20] chrome.exe - proxy.example.test:5001 close, 558 bytes sent, 958 bytes received, lifetime 00:01
+[11.14 22:33:26] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:33:33] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:33:40] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:33:46] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:33:53] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:34:00] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:34:06] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:34:13] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:34:20] chrome.exe - proxy.example.test:5001 close, 567 bytes sent, 967 bytes received, lifetime 00:01
+[11.14 22:35:20] chrome.exe - proxy.example.test:5002 close, 568 bytes sent, 968 bytes received, lifetime 00:01
+[11.14 22:36:20] chrome.exe - proxy.example.test:5000 close, 569 bytes sent, 969 bytes received, lifetime 00:01
+[11.14 22:37:20] chrome.exe - proxy.example.test:5001 close, 570 bytes sent, 970 bytes received, lifetime 00:01
+[11.14 22:37:40] chrome.exe - proxy.example.test:5002 close, 571 bytes sent, 971 bytes received, lifetime 00:01
+[11.14 22:38:00] chrome.exe - proxy.example.test:5000 close, 572 bytes sent, 972 bytes received, lifetime 00:01
+[11.14 22:38:20] chrome.exe - proxy.example.test:5001 close, 573 bytes sent, 973 bytes received, lifetime 00:01
+[11.14 22:38:50] chrome.exe - proxy.example.test:5002 close, 574 bytes sent, 974 bytes received, lifetime 00:01
+[11.14 22:39:20] chrome.exe - proxy.example.test:5000 close, 575 bytes sent, 975 bytes received, lifetime 00:01
+[11.14 22:39:40] chrome.exe - proxy.example.test:5001 close, 576 bytes sent, 976 bytes received, lifetime 00:01
+[11.14 22:40:00] chrome.exe - proxy.example.test:5002 close, 577 bytes sent, 977 bytes received, lifetime 00:01
+[11.14 22:40:20] chrome.exe - proxy.example.test:5000 close, 578 bytes sent, 978 bytes received, lifetime 00:01
+[11.14 22:41:20] chrome.exe - proxy.example.test:5001 close, 579 bytes sent, 979 bytes received, lifetime 00:01
+[11.14 22:41:40] chrome.exe - proxy.example.test:5002 close, 580 bytes sent, 980 bytes received, lifetime 00:01
+[11.14 22:42:00] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:42:20] chrome.exe - proxy.example.test:5001 close, 582 bytes sent, 982 bytes received, lifetime 00:01
+[11.14 22:42:32] chrome.exe - proxy.example.test:5002 close, 583 bytes sent, 983 bytes received, lifetime 00:01
+[11.14 22:42:44] chrome.exe - proxy.example.test:5000 close, 584 bytes sent, 984 bytes received, lifetime 00:01
+[11.14 22:42:56] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:43:08] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:43:20] chrome.exe - proxy.example.test:5000 close, 587 bytes sent, 987 bytes received, lifetime 00:01
+[11.14 22:43:32] chrome.exe - proxy.example.test:5001 close, 588 bytes sent, 988 bytes received, lifetime 00:01
+[11.14 22:43:44] chrome.exe - proxy.example.test:5002 close, 589 bytes sent, 989 bytes received, lifetime 00:01
+[11.14 22:43:56] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:44:08] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:44:20] chrome.exe - proxy.example.test:5002 close, 592 bytes sent, 992 bytes received, lifetime 00:01
+[11.14 22:44:32] chrome.exe - proxy.example.test:5000 close, 593 bytes sent, 993 bytes received, lifetime 00:01
+[11.14 22:44:44] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:44:56] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:45:08] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:45:20] chrome.exe - proxy.example.test:5001 close, 597 bytes sent, 997 bytes received, lifetime 00:01
+[11.14 22:45:30] chrome.exe - proxy.example.test:5002 close, 598 bytes sent, 998 bytes received, lifetime 00:01
+[11.14 22:45:40] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:45:50] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:46:00] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:46:10] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:46:20] chrome.exe - proxy.example.test:5001 close, 603 bytes sent, 1003 bytes received, lifetime 00:01
+[11.14 22:46:30] chrome.exe - proxy.example.test:5002 close, 604 bytes sent, 1004 bytes received, lifetime 00:01
+[11.14 22:46:40] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:46:50] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:47:00] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:47:10] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:47:20] chrome.exe - proxy.example.test:5001 close, 609 bytes sent, 1009 bytes received, lifetime 00:01
+[11.14 22:47:28] chrome.exe - proxy.example.test:5002 close, 610 bytes sent, 1010 bytes received, lifetime 00:01
+[11.14 22:47:37] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:47:45] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:47:54] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:48:02] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:48:11] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:48:20] chrome.exe - proxy.example.test:5002 close, 616 bytes sent, 1016 bytes received, lifetime 00:01
+[11.14 22:48:26] chrome.exe - proxy.example.test:5000 close, 617 bytes sent, 1017 bytes received, lifetime 00:01
+[11.14 22:48:33] chrome.exe - proxy.example.test:5001 close, 618 bytes sent, 1018 bytes received, lifetime 00:01
+[11.14 22:48:40] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:48:46] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:48:53] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:49:00] chrome.exe - proxy.example.test:5002 error : Could not connect, connection refused
+[11.14 22:49:06] chrome.exe - proxy.example.test:5000 error : Could not connect, connection refused
+[11.14 22:49:13] chrome.exe - proxy.example.test:5001 error : Could not connect, connection refused
+[11.14 22:49:20] chrome.exe - proxy.example.test:5002 close, 625 bytes sent, 1025 bytes received, lifetime 00:01
+[11.14 22:49:50] chrome.exe - proxy.example.test:5000 close, 626 bytes sent, 1026 bytes received, lifetime 00:01
+[11.14 22:50:20] chrome.exe - proxy.example.test:5001 close, 627 bytes sent, 1027 bytes received, lifetime 00:01
+[11.14 22:51:20] chrome.exe - proxy.example.test:5002 close, 628 bytes sent, 1028 bytes received, lifetime 00:01
+[11.14 22:51:40] chrome.exe - proxy.example.test:5000 close, 629 bytes sent, 1029 bytes received, lifetime 00:01
+[11.14 22:52:00] chrome.exe - proxy.example.test:5001 close, 630 bytes sent, 1030 bytes received, lifetime 00:01
+[11.14 22:52:20] chrome.exe - proxy.example.test:5002 close, 631 bytes sent, 1031 bytes received, lifetime 00:01

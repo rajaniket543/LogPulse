@@ -1,0 +1,132 @@
+231114 221320 100 INFO dfs.DataNode$DataXceiver: Receiving block blk_2000 src: /10.0.0.0:50010
+231114 221350 101 INFO dfs.DataNode$DataXceiver: Receiving block blk_2001 src: /10.0.0.1:50010
+231114 221420 102 INFO dfs.DataNode$DataXceiver: Receiving block blk_2002 src: /10.0.0.2:50010
+231114 221520 103 INFO dfs.DataNode$DataXceiver: Receiving block blk_2003 src: /10.0.0.3:50010
+231114 221550 104 INFO dfs.DataNode$DataXceiver: Receiving block blk_2004 src: /10.0.0.4:50010
+231114 221620 105 INFO dfs.DataNode$DataXceiver: Receiving block blk_2005 src: /10.0.0.5:50010
+231114 221720 106 INFO dfs.DataNode$DataXceiver: Receiving block blk_2006 src: /10.0.0.6:50010
+231114 221740 107 INFO dfs.DataNode$DataXceiver: Receiving block blk_2007 src: /10.0.0.7:50010
+231114 221800 108 INFO dfs.DataNode$DataXceiver: Receiving block blk_2008 src: /10.0.0.8:50010
+231114 221820 109 INFO dfs.DataNode$DataXceiver: Receiving block blk_2009 src: /10.0.0.0:50010
+231114 221840 110 INFO dfs.DataNode$DataXceiver: Receiving block blk_2010 src: /10.0.0.1:50010
+231114 221900 111 INFO dfs.DataNode$DataXceiver: Receiving block blk_2011 src: /10.0.0.2:50010
+231114 221920 112 INFO dfs.DataNode$DataXceiver: Receiving block blk_2012 src: /10.0.0.3:50010
+231114 221940 113 INFO dfs.DataNode$DataXceiver: Receiving block blk_2013 src: /10.0.0.4:50010
+231114 222000 114 INFO dfs.DataNode$DataXceiver: Receiving block blk_2014 src: /10.0.0.5:50010
+231114 222020 115 INFO dfs.DataNode$DataXceiver: Receiving block blk_2015 src: /10.0.0.6:50010
+231114 222040 116 INFO dfs.DataNode$DataXceiver: Receiving block blk_2016 src: /10.0.0.7:50010
+231114 222100 117 INFO dfs.DataNode$DataXceiver: Receiving block blk_2017 src: /10.0.0.8:50010
+231114 222120 118 INFO dfs.DataNode$DataXceiver: Receiving block blk_2018 src: /10.0.0.0:50010
+231114 222150 119 INFO dfs.DataNode$DataXceiver: Receiving block blk_2019 src: /10.0.0.1:50010
+231114 222220 120 INFO dfs.DataNode$DataXceiver: Receiving block blk_2020 src: /10.0.0.2:50010
+231114 222320 121 INFO dfs.DataNode$DataXceiver: Receiving block blk_2021 src: /10.0.0.3:50010
+231114 222340 122 INFO dfs.DataNode$DataXceiver: Receiving block blk_2022 src: /10.0.0.4:50010
+231114 222400 123 INFO dfs.DataNode$DataXceiver: Receiving block blk_2023 src: /10.0.0.5:50010
+231114 222420 124 INFO dfs.DataNode$DataXceiver: Receiving block blk_2024 src: /10.0.0.6:50010
+231114 222520 125 INFO dfs.DataNode$DataXceiver: Receiving block blk_2025 src: /10.0.0.7:50010
+231114 222540 126 INFO dfs.DataNode$DataXceiver: Receiving block blk_2026 src: /10.0.0.8:50010
+231114 222600 127 INFO dfs.DataNode$DataXceiver: Receiving block blk_2027 src: /10.0.0.0:50010
+231114 222620 128 INFO dfs.DataNode$DataXceiver: Receiving block blk_2028 src: /10.0.0.1:50010
+231114 222640 129 INFO dfs.DataNode$DataXceiver: Receiving block blk_2029 src: /10.0.0.2:50010
+231114 222700 130 INFO dfs.DataNode$DataXceiver: Receiving block blk_2030 src: /10.0.0.3:50010
+231114 222720 131 INFO dfs.DataNode$DataXceiver: Receiving block blk_2031 src: /10.0.0.4:50010
+231114 222820 132 INFO dfs.DataNode$DataXceiver: Receiving block blk_2032 src: /10.0.0.5:50010
+231114 222840 133 INFO dfs.DataNode$DataXceiver: Receiving block blk_2033 src: /10.0.0.6:50010
+231114 222900 134 INFO dfs.DataNode$DataXceiver: Receiving block blk_2034 src: /10.0.0.7:50010
+231114 222920 135 INFO dfs.DataNode$DataXceiver: Receiving block blk_2035 src: /10.0.0.8:50010
+231114 222950 136 INFO dfs.DataNode$DataXceiver: Receiving block blk_2036 src: /10.0.0.0:50010
+231114 223020 137 INFO dfs.DataNode$DataXceiver: Receiving block blk_2037 src: /10.0.0.1:50010
+231114 223050 138 INFO dfs.DataNode$DataXceiver: Receiving block blk_2038 src: /10.0.0.2:50010
+231114 223120 139 INFO dfs.DataNode$DataXceiver: Receiving block blk_2039 src: /10.0.0.3:50010
+231114 223126 140 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1005 to /10.0.0.4
+231114 223133 141 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1006 to /10.0.0.5
+231114 223140 142 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.6
+231114 223146 143 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.7
+231114 223153 144 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.8
+231114 223200 145 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.0
+231114 223206 146 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.1
+231114 223213 147 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1005 to /10.0.0.2
+231114 223220 148 INFO dfs.DataNode$DataXceiver: Receiving block blk_2008 src: /10.0.0.3:50010
+231114 223226 149 INFO dfs.DataNode$DataXceiver: Receiving block blk_2009 src: /10.0.0.4:50010
+231114 223232 100 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.5
+231114 223238 101 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.6
+231114 223244 102 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.7
+231114 223250 103 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.8
+231114 223256 104 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1005 to /10.0.0.0
+231114 223302 105 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1006 to /10.0.0.1
+231114 223308 106 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.2
+231114 223314 107 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.3
+231114 223320 108 INFO dfs.DataNode$DataXceiver: Receiving block blk_2018 src: /10.0.0.4:50010
+231114 223326 109 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.5
+231114 223333 110 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.6
+231114 223340 111 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1005 to /10.0.0.7
+231114 223346 112 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1006 to /10.0.0.8
+231114 223353 113 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.0
+231114 223400 114 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.1
+231114 223406 115 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.2
+231114 223413 116 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.3
+231114 223420 117 INFO dfs.DataNode$DataXceiver: Receiving block blk_2027 src: /10.0.0.4:50010
+231114 223520 118 INFO dfs.DataNode$DataXceiver: Receiving block blk_2028 src: /10.0.0.5:50010
+231114 223620 119 INFO dfs.DataNode$DataXceiver: Receiving block blk_2029 src: /10.0.0.6:50010
+231114 223720 120 INFO dfs.DataNode$DataXceiver: Receiving block blk_2030 src: /10.0.0.7:50010
+231114 223740 121 INFO dfs.DataNode$DataXceiver: Receiving block blk_2031 src: /10.0.0.8:50010
+231114 223800 122 INFO dfs.DataNode$DataXceiver: Receiving block blk_2032 src: /10.0.0.0:50010
+231114 223820 123 INFO dfs.DataNode$DataXceiver: Receiving block blk_2033 src: /10.0.0.1:50010
+231114 223850 124 INFO dfs.DataNode$DataXceiver: Receiving block blk_2034 src: /10.0.0.2:50010
+231114 223920 125 INFO dfs.DataNode$DataXceiver: Receiving block blk_2035 src: /10.0.0.3:50010
+231114 223940 126 INFO dfs.DataNode$DataXceiver: Receiving block blk_2036 src: /10.0.0.4:50010
+231114 224000 127 INFO dfs.DataNode$DataXceiver: Receiving block blk_2037 src: /10.0.0.5:50010
+231114 224020 128 INFO dfs.DataNode$DataXceiver: Receiving block blk_2038 src: /10.0.0.6:50010
+231114 224120 129 INFO dfs.DataNode$DataXceiver: Receiving block blk_2039 src: /10.0.0.7:50010
+231114 224140 130 INFO dfs.DataNode$DataXceiver: Receiving block blk_2000 src: /10.0.0.8:50010
+231114 224200 131 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.0
+231114 224220 132 INFO dfs.DataNode$DataXceiver: Receiving block blk_2002 src: /10.0.0.1:50010
+231114 224232 133 INFO dfs.DataNode$DataXceiver: Receiving block blk_2003 src: /10.0.0.2:50010
+231114 224244 134 INFO dfs.DataNode$DataXceiver: Receiving block blk_2004 src: /10.0.0.3:50010
+231114 224256 135 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.4
+231114 224308 136 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.5
+231114 224320 137 INFO dfs.DataNode$DataXceiver: Receiving block blk_2007 src: /10.0.0.6:50010
+231114 224332 138 INFO dfs.DataNode$DataXceiver: Receiving block blk_2008 src: /10.0.0.7:50010
+231114 224344 139 INFO dfs.DataNode$DataXceiver: Receiving block blk_2009 src: /10.0.0.8:50010
+231114 224356 140 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1006 to /10.0.0.0
+231114 224408 141 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.1
+231114 224420 142 INFO dfs.DataNode$DataXceiver: Receiving block blk_2012 src: /10.0.0.2:50010
+231114 224432 143 INFO dfs.DataNode$DataXceiver: Receiving block blk_2013 src: /10.0.0.3:50010
+231114 224444 144 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.4
+231114 224456 145 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.5
+231114 224508 146 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1005 to /10.0.0.6
+231114 224520 147 INFO dfs.DataNode$DataXceiver: Receiving block blk_2017 src: /10.0.0.7:50010
+231114 224530 148 INFO dfs.DataNode$DataXceiver: Receiving block blk_2018 src: /10.0.0.8:50010
+231114 224540 149 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.0
+231114 224550 100 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.1
+231114 224600 101 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.2
+231114 224610 102 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.3
+231114 224620 103 INFO dfs.DataNode$DataXceiver: Receiving block blk_2023 src: /10.0.0.4:50010
+231114 224630 104 INFO dfs.DataNode$DataXceiver: Receiving block blk_2024 src: /10.0.0.5:50010
+231114 224640 105 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.6
+231114 224650 106 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.7
+231114 224700 107 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.8
+231114 224710 108 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.0
+231114 224720 109 INFO dfs.DataNode$DataXceiver: Receiving block blk_2029 src: /10.0.0.1:50010
+231114 224728 110 INFO dfs.DataNode$DataXceiver: Receiving block blk_2030 src: /10.0.0.2:50010
+231114 224737 111 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1006 to /10.0.0.3
+231114 224745 112 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.4
+231114 224754 113 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.5
+231114 224802 114 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.6
+231114 224811 115 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.7
+231114 224820 116 INFO dfs.DataNode$DataXceiver: Receiving block blk_2036 src: /10.0.0.8:50010
+231114 224826 117 INFO dfs.DataNode$DataXceiver: Receiving block blk_2037 src: /10.0.0.0:50010
+231114 224833 118 INFO dfs.DataNode$DataXceiver: Receiving block blk_2038 src: /10.0.0.1:50010
+231114 224840 119 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1000 to /10.0.0.2
+231114 224846 120 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1001 to /10.0.0.3
+231114 224853 121 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1002 to /10.0.0.4
+231114 224900 122 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1003 to /10.0.0.5
+231114 224906 123 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1004 to /10.0.0.6
+231114 224913 124 WARN dfs.DataNode$DataXceiver: Got exception while serving blk_1005 to /10.0.0.7
+231114 224920 125 INFO dfs.DataNode$DataXceiver: Receiving block blk_2005 src: /10.0.0.8:50010
+231114 224950 126 INFO dfs.DataNode$DataXceiver: Receiving block blk_2006 src: /10.0.0.0:50010
+231114 225020 127 INFO dfs.DataNode$DataXceiver: Receiving block blk_2007 src: /10.0.0.1:50010
+231114 225120 128 INFO dfs.DataNode$DataXceiver: Receiving block blk_2008 src: /10.0.0.2:50010
+231114 225140 129 INFO dfs.DataNode$DataXceiver: Receiving block blk_2009 src: /10.0.0.3:50010
+231114 225200 130 INFO dfs.DataNode$DataXceiver: Receiving block blk_2010 src: /10.0.0.4:50010
+231114 225220 131 INFO dfs.DataNode$DataXceiver: Receiving block blk_2011 src: /10.0.0.5:50010

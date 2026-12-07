@@ -1,0 +1,18 @@
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+# Switch between light and dark in the app menu (top right) -> Settings.
+[theme.light]
+primaryColor = "#0072B2"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f4f4"
+textColor = "#191919"
+
+[theme.dark]
+primaryColor = "#56B4E9"
+backgroundColor = "#15171a"
+secondaryBackgroundColor = "#1f2226"
+textColor = "#efefef"

@@ -1,0 +1,291 @@
+{
+ "dataset": "BGL",
+ "schema_version": 2,
+ "grid": {
+  "unit": "seconds",
+  "width": 3600.0,
+  "n": 5155,
+  "window": "1.0 h"
+ },
+ "time_range": [
+  "2005-06-03 22:00:00",
+  "2006-01-04 17:00:00"
+ ],
+ "levels": {
+  "INFO": 3735823,
+  "FATAL": 857215,
+  "ERROR": 131568,
+  "WARN": 23357
+ },
+ "components": {
+  "KERNEL": 4324967,
+  "APP": 228536,
+  "DISCOVERY": 97172,
+  "MMCS": 88930,
+  "HARDWARE": 5148,
+  "MONITOR": 1681,
+  "LINKCARD": 1170,
+  "CMCS": 211,
+  "BGLMASTER": 145,
+  "SERV_NET": 3
+ },
+ "n_components": 10,
+ "trends": {
+  "volume": {
+   "median": 48.0,
+   "first_quarter": 2163.5830745341614,
+   "last_quarter": 432.78183229813664
+  },
+  "error_rate": {
+   "median": 0.0,
+   "first_quarter": 0.08742879585841977,
+   "last_quarter": 0.09072373236739527
+  },
+  "warn_rate": {
+   "median": 0.0,
+   "first_quarter": 0.014597773550234507,
+   "last_quarter": 0.007592346641981676
+  },
+  "key_rate": {
+   "median": 0.0,
+   "first_quarter": 0.047961893742926275,
+   "last_quarter": 0.033267165377422546
+  },
+  "new_templates": {
+   "median": 0.0,
+   "first_quarter": 0.1638198757763975,
+   "last_quarter": 0.06987577639751552
+  },
+  "restarts": {
+   "median": 0.0,
+   "first_quarter": 0.8012422360248447,
+   "last_quarter": 0.8695652173913043
+  },
+  "timeouts": {
+   "median": 0.0,
+   "first_quarter": 0.10559006211180125,
+   "last_quarter": 12.949534161490684
+  },
+  "retries": {
+   "median": 0.0,
+   "first_quarter": 0.04114906832298137,
+   "last_quarter": 0.0
+  },
+  "connection_failures": {
+   "median": 0.0,
+   "first_quarter": 0.0015527950310559005,
+   "last_quarter": 3.563664596273292
+  },
+  "slow_requests": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "resource_pressure": {
+   "median": 0.0,
+   "first_quarter": 0.11180124223602485,
+   "last_quarter": 0.0
+  }
+ },
+ "transient_spikes": 380,
+ "evaluation": {
+  "mode": "labeled",
+  "tuned": true,
+  "params": {
+   "z_threshold": 2.5,
+   "consecutive_k": 3,
+   "min_events": 1
+  },
+  "train_f1": 0.585487906588824,
+  "windows": {
+   "fit": 2165,
+   "test": 1454,
+   "test_positive": 223
+  },
+  "test": {
+   "tp": 185,
+   "fp": 251,
+   "fn": 38,
+   "tn": 980,
+   "precision": 0.4243119266055046,
+   "recall": 0.8295964125560538,
+   "f1": 0.5614567526555387,
+   "false_alarm_rate": 0.20389926888708368
+  },
+  "baselines": {
+   "flag_everything": {
+    "precision": 0.15337001375515819,
+    "recall": 1.0,
+    "f1": 0.2659511031604055,
+    "false_alarm_rate": 1.0
+   },
+   "random_same_rate": {
+    "precision": 0.15337001375515819,
+    "recall": 0.2998624484181568,
+    "f1": 0.20294180879286483,
+    "false_alarm_rate": 0.2998624484181568
+   }
+  },
+  "recall_by_size": {
+   "1-2 positive lines": {
+    "windows": 86,
+    "detected": 64
+   },
+   "3 or more": {
+    "windows": 137,
+    "detected": 121
+   }
+  },
+  "incidents": {
+   "positive_runs": 171,
+   "detected": 135,
+   "median_delay_windows": 0.0
+  },
+  "early_warning": {
+   "trend_warnings_in_test": 1,
+   "positive_runs": 171,
+   "runs_with_prior_warning": 0,
+   "median_lead_windows": null,
+   "warnings_followed": 0,
+   "chance_followed": 0.6499312242090785,
+   "horizon_windows": 12,
+   "median_lead": null,
+   "horizon": "12.0 h"
+  },
+  "note": "inline alert tag per line ('-' = non-alert)",
+  "split": "fit and tune before 2005-10-10 18:41:11 (first 60% of the timeline), test from then on",
+  "k_comparison": [
+   {
+    "k": 1,
+    "z_threshold": 8.0,
+    "min_events": 3,
+    "fit_f1": 0.646964856230032,
+    "tp": 202,
+    "fp": 238,
+    "fn": 21,
+    "tn": 993,
+    "precision": 0.4590909090909091,
+    "recall": 0.905829596412556,
+    "f1": 0.6093514328808446,
+    "false_alarm_rate": 0.1933387489845654,
+    "spikes_suppressed": 0,
+    "suppressed_windows_that_were_positive": 0,
+    "early_warning": {
+     "trend_warnings_in_test": 3,
+     "positive_runs": 171,
+     "runs_with_prior_warning": 4,
+     "median_lead_windows": 1.5,
+     "warnings_followed": 2,
+     "chance_followed": 0.6499312242090785,
+     "horizon_windows": 12
+    }
+   },
+   {
+    "k": 2,
+    "z_threshold": 2.5,
+    "min_events": 1,
+    "fit_f1": 0.5683060109289617,
+    "tp": 189,
+    "fp": 287,
+    "fn": 34,
+    "tn": 944,
+    "precision": 0.39705882352941174,
+    "recall": 0.8475336322869955,
+    "f1": 0.5407725321888412,
+    "false_alarm_rate": 0.2331437855402112,
+    "spikes_suppressed": 119,
+    "suppressed_windows_that_were_positive": 32,
+    "early_warning": {
+     "trend_warnings_in_test": 1,
+     "positive_runs": 171,
+     "runs_with_prior_warning": 0,
+     "median_lead_windows": null,
+     "warnings_followed": 0,
+     "chance_followed": 0.6499312242090785,
+     "horizon_windows": 12
+    }
+   },
+   {
+    "k": 3,
+    "z_threshold": 2.5,
+    "min_events": 1,
+    "fit_f1": 0.585487906588824,
+    "tp": 185,
+    "fp": 251,
+    "fn": 38,
+    "tn": 980,
+    "precision": 0.4243119266055046,
+    "recall": 0.8295964125560538,
+    "f1": 0.5614567526555387,
+    "false_alarm_rate": 0.20389926888708368,
+    "spikes_suppressed": 139,
+    "suppressed_windows_that_were_positive": 36,
+    "early_warning": {
+     "trend_warnings_in_test": 1,
+     "positive_runs": 171,
+     "runs_with_prior_warning": 0,
+     "median_lead_windows": null,
+     "warnings_followed": 0,
+     "chance_followed": 0.6499312242090785,
+     "horizon_windows": 12
+    }
+   }
+  ]
+ },
+ "runtime": {
+  "seconds": 175.4,
+  "peak_memory_mb": 1112
+ },
+ "split": {
+  "kind": "time",
+  "cutoff": 1128969671.2856948,
+  "fit_files": [],
+  "partial_file": null,
+  "description": "fit and tune before 2005-10-10 18:41:11 (first 60% of the timeline), test from then on"
+ },
+ "parse": {
+  "lines_processed": 4747963,
+  "lines_total": 4747963,
+  "events": 4747963,
+  "parse_rate": 1.0,
+  "unparsed": 0,
+  "cleaning": {
+   "removed_empty": 0,
+   "removed_banner": 0,
+   "cleaned_control": 12,
+   "cleaned_whitespace": 0
+  },
+  "label_kind": "inline",
+  "file_ranges": {
+   "BGL.log": [
+    "2005-06-03 22:42:50",
+    "2006-01-04 16:00:05"
+   ]
+  }
+ },
+ "templates": {
+  "engine": "drain3",
+  "templates": 375,
+  "key_event_templates": 93,
+  "event_types": {
+   "error": 988783,
+   "warning": 23357,
+   "restart": 4027,
+   "timeout": 21960,
+   "retry": 3422,
+   "connection_failure": 6185,
+   "slow_request": 0,
+   "resource_pressure": 144
+  }
+ },
+ "anomalies": {
+  "total": 407,
+  "by_type": {
+   "error spike": 392,
+   "response-time increase": 0,
+   "resource-pressure (proxy)": 2,
+   "volume/novelty change": 13
+  }
+ },
+ "trend_warnings": 2
+}
