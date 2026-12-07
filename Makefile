@@ -3,7 +3,7 @@ export PYTHONPATH := src
 DATASET ?= all
 ARGS ?=
 
-.PHONY: setup test day1 demo-synthetic fixtures verify viewer
+.PHONY: setup test day1 demo-synthetic fixtures verify viewer viewer-static check-links
 
 # Creates .venv (reusing system packages), installs what the network allows, then
 # installs logpulse itself so that `python -m logpulse` works inside the venv.
@@ -31,3 +31,9 @@ verify:
 
 viewer:
 	$(PYTHON) -m streamlit run app/day1_viewer.py
+
+viewer-static:
+	$(PYTHON) app/build_static.py
+
+check-links:
+	$(PYTHON) scripts/check_links.py
