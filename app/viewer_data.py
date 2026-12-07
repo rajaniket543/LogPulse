@@ -5,6 +5,7 @@ Reads only data/processed and reports; writes nothing.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Optional
 
@@ -13,7 +14,8 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-ROOT = Path(__file__).resolve().parents[1]
+# LOGPULSE_BUNDLE points at a demo bundle (same layout, no raw logs); default is the repository
+ROOT = Path(os.environ.get("LOGPULSE_BUNDLE") or Path(__file__).resolve().parents[1]).resolve()
 REPORTS, PROCESSED = ROOT / "reports", ROOT / "data" / "processed"
 FILTER_COLUMNS = {"levels": "level", "components": "component", "files": "source_file",
                   "text": "message", "event_type": "event_types", "template_id": "template_id",
@@ -23,6 +25,29 @@ FILTER_COLUMNS = {"levels": "level", "components": "component", "files": "source
 def datasets() -> list[str]:
     return sorted(p.parent.name for p in REPORTS.glob("*/summary.json")
                   if not p.parent.name.startswith(("_", "synthetic")))
+
+
+def events_file(name: str) -> tuple[Path, bool]:
+    """(path, is_sample): the full event table, or the bundle's sample of it."""
+    full = PROCESSED / name / "events.parquet"
+    if full.is_file():
+        return full, False
+    return PROCESSED / name / "events_sample.parquet", True
+
+
+def part(name: str, file: str) -> Any:
+    path = PROCESSED / name / file
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def report_part(name: str, file: str) -> Any:
+    path = REPORTS / name / file
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def parquet(name: str, file: str) -> Optional[pd.DataFrame]:
+    path = PROCESSED / name / file
+    return pd.read_parquet(path) if path.is_file() else None
 
 
 def summary(name: str) -> dict[str, Any]:

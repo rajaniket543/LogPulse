@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import charts_ui  # noqa: E402
 import viewer_data as data  # noqa: E402
 
 ROWS_PER_GROUP = 100
@@ -67,6 +68,51 @@ def log_sample(name: str) -> str:
             "<code>make viewer</code> for the full table.</p><div>"
             '<input placeholder="Filter these rows" oninput="find(this)">'
             f"{table(frame[columns])}</div>")
+
+
+def agent_pages(name: str) -> dict[str, str]:
+    """Overview, predictions, root cause and agent run, when the analysis has been run."""
+    analysis = data.report_part(name, "analysis.json")
+    table_ = data.parquet(name, "health.parquet")
+    if analysis is None or table_ is None:
+        return {}
+    busy = table_[table_["events"] > 0].sort_values(["risk", "errors"], ascending=False)
+    now = table_[table_["window"] == busy.iloc[0]["window"]]
+    starts = data.windows(name)["start"].reset_index(drop=True)
+    overview = (f"<p>Service state at the highest-risk moment, {esc(starts.iloc[int(busy.iloc[0]['window'])])}."
+                f"</p>{charts_ui.tiles(now, table_['risk_kind'].iloc[0])}")
+    metrics = data.part(name, "prediction.json")
+    predictions = (data.part(name, "predictions.json") or {}).get("predictions", [])
+    body = ""
+    if metrics:
+        chosen = metrics["models"][metrics["chosen"]]
+        body += (f'<p class="warn">Test PR-AUC {chosen["test_pr_auc"]:.3f} against '
+                 f'{metrics["base_rate_test"]:.3f} for chance ({esc(metrics["skill"])}).</p>')
+        rows = {n: {**v["test"], "pr_auc": v["test_pr_auc"]} for n, v in metrics["models"].items()}
+        rows.update(metrics["baselines"])
+        body += table(pd.DataFrame(rows).T[["pr_auc", "precision", "recall", "f1",
+                                            "false_alarm_rate"]].astype(float), True)
+    if vm := data.part(name, "vm_risk.json"):
+        body += ('<p class="warn">Only 4 VMs are labelled: a promising signal, not an accuracy '
+                 "claim.</p>" + table(pd.DataFrame(
+                     {"slow build": vm["predicting_slow_build"], "listed VMs": vm["against_labels"]}).T, True))
+    for p in predictions[-20:][::-1]:
+        lines_ = "\n".join(f"{e['ref']}  {e['text']}" for e in p["evidence"])
+        body += (f"<details><summary>{esc(p['id'])} {esc(p['time'])}: {esc(p['headline'])}</summary>"
+                 f"<p>{esc(p['reliability'])}</p><b>Why</b><ul>"
+                 + "".join(f"<li>{esc(w['text'])}</li>" for w in p["why"])
+                 + "</ul><b>What next (suggestions)</b><ul>"
+                 + "".join(f"<li>{esc(a)}</li>" for a in p["actions"])
+                 + f"</ul><p>Path: {esc(' -> '.join(p['graph_path']))}</p><pre>{esc(lines_)}</pre>"
+                 f"<p>Outcome: {esc(p['outcome'])}</p></details>")
+    rootcause = data.part(name, "rootcause.json") or {}
+    causes = f"<pre>{esc(rootcause.get('validation'))}</pre>"
+    for item in (rootcause.get("vm_incidents", []) + rootcause.get("incidents", []))[:15]:
+        causes += (f"<details><summary>{esc(item['id'])} {esc(item['title'])}</summary>"
+                   f"{table(pd.DataFrame(item['ranking'][:5]))}</details>")
+    steps = data.report_part(name, "agent_trace.json") or []
+    return {"Overview": overview, "Predictions": body, "Root Cause": causes,
+            "Agent Run": table(pd.DataFrame(steps)[["step", "agent", "action", "reason"]])}
 
 
 def dataset_page(name: str) -> dict[str, str]:
@@ -140,6 +186,7 @@ def build() -> Path:
     bodies = []
     for name in names:
         pages = dataset_page(name)
+        pages = {**agent_pages(name), **pages}
         bodies.append(tabs(f"t-{name}", list(pages), list(pages.values())))
     out = data.REPORTS / "day1_viewer.html"
     out.write_text(

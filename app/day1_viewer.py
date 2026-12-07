@@ -58,10 +58,13 @@ def ingest_tab(s: dict) -> None:
 
 
 def logs_tab(name: str, s: dict) -> None:
-    events = data.PROCESSED / name / "events.parquet"
+    events, sample = data.events_file(name)
     if not events.is_file():
-        st.warning("events.parquet not found; run the pipeline.")
+        st.warning("No event table found; run the pipeline.")
         return
+    if sample:
+        st.info("Demo bundle: this table is a sample of the events (first, error, labelled and "
+                "cited lines).")
     cols = st.columns(3)
     filters = {
         "levels": cols[0].multiselect("Level", ["INFO", "WARN", "ERROR", "FATAL", "DEBUG",
@@ -203,17 +206,8 @@ def findings_tab(name: str, s: dict) -> None:
     st.code("\n".join(s["day2_inputs"]), language=None)
 
 
-def main() -> None:
-    st.set_page_config(page_title="LogPulse Day 1", layout="wide")
-    st.title("LogPulse: Day 1 log analysis")
-    names = data.datasets()
-    if not names:
-        st.error("No reports found. Run `make day1` first.")
-        return
-    name = st.sidebar.selectbox("Dataset", names)
-    s = load_summary(name)
-    st.sidebar.caption("Read-only. All signals are derived from logs; CPU and memory are "
-                       "keyword proxies. Nothing here predicts failures.")
+def render(name: str, s: dict) -> None:
+    """The Day 1 tabs for one dataset."""
     titles = ["Ingest and Explore", "Structured Logs", "Key Events and Metrics",
               "Early Anomalies"]
     if s.get("lifecycle"):
@@ -239,4 +233,18 @@ def main() -> None:
         st.dataframe(pd.DataFrame(s["trace"]), width="stretch", hide_index=True)
 
 
-main()
+def main() -> None:
+    st.set_page_config(page_title="LogPulse Day 1", layout="wide")
+    st.title("LogPulse: Day 1 log analysis")
+    names = data.datasets()
+    if not names:
+        st.error("No reports found. Run `make day1` first.")
+        return
+    name = st.sidebar.selectbox("Dataset", names)
+    st.sidebar.caption("Read-only. All signals are derived from logs; CPU and memory are "
+                       "keyword proxies.")
+    render(name, load_summary(name))
+
+
+if __name__ == "__main__":
+    main()
