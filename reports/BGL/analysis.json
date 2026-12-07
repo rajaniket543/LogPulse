@@ -154,6 +154,24 @@
    "most_errors_baseline": 223,
    "majority_baseline": 193,
    "majority_component": "KERNEL"
+  },
+  "windows_fit": {
+   "with_alerts": 190,
+   "without_alerts": 65,
+   "top1": 142,
+   "top2": 161,
+   "most_errors_baseline": 141,
+   "majority_baseline": 135,
+   "majority_component": "KERNEL"
+  },
+  "windows_test": {
+   "with_alerts": 113,
+   "without_alerts": 39,
+   "top1": 83,
+   "top2": 94,
+   "most_errors_baseline": 82,
+   "majority_baseline": 58,
+   "majority_component": "KERNEL"
   }
  },
  "prediction": {
@@ -190,7 +208,9 @@
      "false_alarm_rate": 0.2568659127625202,
      "alarm_rate": 0.24878048780487805
     },
-    "brier": 0.24022939374621824
+    "brier": 0.24022939374621824,
+    "calibration_slope": -0.16854141684207646,
+    "uncalibrated_test_pr_auc": 0.40565759562176207
    },
    "gradient boosting": {
     "validation_pr_auc": 0.43685440786686563,
@@ -207,7 +227,9 @@
      "false_alarm_rate": 0.43295638126009695,
      "alarm_rate": 0.3882926829268293
     },
-    "brier": 0.24054984314350458
+    "brier": 0.24054984314350458,
+    "calibration_slope": -0.06292233021346894,
+    "uncalibrated_test_pr_auc": 0.42621646577084166
    },
    "rolling error threshold (baseline)": {
     "validation_pr_auc": 0.4396125898762108,
@@ -308,6 +330,7 @@
     "CMCS"
    ],
    "test_rows": 8200,
+   "calibration_slope": 0.9335140228925789,
    "positives": 627,
    "pr_auc": 0.30509004115440974,
    "base_rate": 0.07646341463414634,

@@ -28,7 +28,7 @@ OpenStack Nova cloud controller logs (the full download includes injected VM ano
 | templates | 56 (drain3) |
 | components | 12 |
 | labels | lines naming an injected-anomaly VM instance are positive |
-| runtime / peak memory | 17.3 s / 687 MB |
+| runtime / peak memory | 17.3 s / 1,272 MB |
 
 ### Files
 
@@ -247,7 +247,7 @@ Lifecycle limits also flag 63 of 1725 fit VMs (in-sample).
 
 ## VM lifecycle timing
 
-> Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim.
+> Only 4 VMs are labelled, and the timing pattern was noticed by looking at labelled VMs, so this is a promising signal, not an accuracy claim.
 
 Limit per phase = p99 of normal fit VMs.
 
@@ -388,7 +388,7 @@ lines naming an injected-anomaly VM instance are positive
 
 - Signals are derived from logs only; there are no CPU, memory or traffic metrics. 'Resource pressure' is a keyword proxy.
 - An episode is classified after it ends or persists, so detection is not instantaneous.
-- VM lifecycle timing: Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim.
+- VM lifecycle timing: Only 4 VMs are labelled, and the timing pattern was noticed by looking at labelled VMs, so this is a promising signal, not an accuracy claim.
 - OpenStack labels name 4 VM instances, so there are very few positive windows and the scores are statistically weak. The abnormal log is older than the normal logs used for fitting.
 
 ## Inputs for Day 2

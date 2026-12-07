@@ -65,7 +65,7 @@
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 0.3
+  "seconds": 0.31
  },
  {
   "step": 8,
@@ -83,7 +83,7 @@
   "reason": "compared each lifecycle step with normal fit VMs",
   "tool": "evidence_graph.rank_vm",
   "outputs": {},
-  "seconds": 0.37
+  "seconds": 0.38
  },
  {
   "step": 10,
@@ -116,7 +116,7 @@
   "step": 13,
   "agent": "Failure Prediction Agent",
   "action": "against the 4 listed VMs: TP 4, FP 9, FN 0",
-  "reason": "only 4 labelled VMs: a promising signal, not an accuracy claim",
+  "reason": "Only 4 VMs are labelled, and the timing pattern was noticed by looking at labelled VMs, so this is a promising signal, not an accuracy claim.",
   "tool": "vmrisk.run",
   "outputs": {},
   "seconds": 0.0

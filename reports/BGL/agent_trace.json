@@ -65,7 +65,7 @@
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 5.6
+  "seconds": 5.28
  },
  {
   "step": 8,
@@ -74,7 +74,7 @@
   "reason": "using only the 4 windows ending at each incident's first window",
   "tool": "evidence_graph.rank",
   "outputs": {},
-  "seconds": 1.05
+  "seconds": 1.4
  },
  {
   "step": 9,
@@ -83,7 +83,7 @@
   "reason": "strongest incidents and every VM over a limit",
   "tool": "evidence_graph.incident_graph",
   "outputs": {},
-  "seconds": 1.77
+  "seconds": 1.53
  },
  {
   "step": 10,
@@ -105,7 +105,7 @@
    "gradient boosting": 0.43685440786686563,
    "rolling error threshold (baseline)": 0.4396125898762108
   },
-  "seconds": 0.33
+  "seconds": 0.37
  },
  {
   "step": 12,
@@ -123,7 +123,7 @@
   "reason": "method chosen on validation MAE, scored by rolling-origin backtest",
   "tool": "forecast.run",
   "outputs": {},
-  "seconds": 0.65
+  "seconds": 1.82
  },
  {
   "step": 14,
@@ -141,7 +141,7 @@
   "reason": "every cited file:line must exist in the data",
   "tool": "explain.verify",
   "outputs": {},
-  "seconds": 3.09
+  "seconds": 4.03
  },
  {
   "step": 16,

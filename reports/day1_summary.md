@@ -4,8 +4,8 @@
 
 | dataset | lines processed / total | parse rate | time range | templates | anomalies | trend warnings | runtime | peak memory |
 |---|---|---|---|---|---|---|---|---|
-| BGL | 4,747,963 / 4,747,963 | 100.000% | 2005-06-03 22:00:00 to 2006-01-04 17:00:00 | 375 | 407 | 2 | 175.4 s | 1,112 MB |
-| OpenStack | 207,820 / 207,820 | 100.000% | 2017-05-14 19:39:00 to 2017-05-17 12:03:00 | 56 | 0 | 2 | 17.3 s | 687 MB |
+| BGL | 4,747,963 / 4,747,963 | 100.000% | 2005-06-03 22:00:00 to 2006-01-04 17:00:00 | 375 | 407 | 2 | 178.0 s | 994 MB |
+| OpenStack | 207,820 / 207,820 | 100.000% | 2017-05-14 19:39:00 to 2017-05-17 12:03:00 | 56 | 0 | 2 | 17.3 s | 1,272 MB |
 
 ## OpenStack: VM-level results (primary)
 
@@ -17,7 +17,7 @@
 | lifecycle timing | 4 | 11 | 0 | 329 | 0.267 | 1.000 | 0.421 | 4 of 194 | 7 of 146 |
 | flag every VM | 4 | 340 | 0 | 0 | 0.012 | 1.000 | 0.023 | all | all |
 
-> Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim.
+> Only 4 VMs are labelled, and the timing pattern was noticed by looking at labelled VMs, so this is a promising signal, not an accuracy claim.
 
 ## BGL: spike rule, k compared (held-out windows)
 

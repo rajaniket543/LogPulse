@@ -236,7 +236,7 @@
  },
  "runtime": {
   "seconds": 17.3,
-  "peak_memory_mb": 687
+  "peak_memory_mb": 1272
  },
  "split": {
   "kind": "files",
@@ -320,7 +320,7 @@
    }
   },
   "flagged_total_held_out": 15,
-  "caveat": "Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim."
+  "caveat": "Only 4 VMs are labelled, and the timing pattern was noticed by looking at labelled VMs, so this is a promising signal, not an accuracy claim."
  },
  "anomalies": {
   "total": 0,
