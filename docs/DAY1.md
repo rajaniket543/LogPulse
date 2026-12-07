@@ -1,5 +1,8 @@
 # Day 1: Build the system's eyes
 
+This describes the Day 1 pipeline. The agents built on it are in [ARCHITECTURE.md](ARCHITECTURE.md);
+the pipeline's own decision log is now `reports/<Name>/pipeline_trace.{md,json}`.
+
 ## Architecture
 
 `discover -> profile -> plan -> parse -> selfcheck -> split -> templates -> metrics -> anomalies -> evaluate -> lifecycle -> summarize`

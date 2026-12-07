@@ -1,6 +1,7 @@
 # Viewer click-through checklist
 
-Start with `make viewer` (http://localhost:8501). Fallback: `make viewer-static`, then open
+Start with `make viewer` (http://localhost:8501) and choose the page **Day 1 Details** in the
+sidebar; the tabs below are inside it. The other pages are in [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Fallback: `make viewer-static`, then open
 `reports/day1_viewer.html` (self-contained; its log table is a sample).
 
 Dataset selector is in the left sidebar. BGL is selected first.

@@ -1,50 +1,64 @@
 # LogPulse
 
-Predictive incident intelligence. Day 1: an offline log analysis agent for
-[Loghub](https://github.com/logpai/loghub) datasets. Day 1 detects and describes; it does not
-predict (that is Day 2).
+Predictive incident intelligence from logs: six agents that parse, detect, correlate, predict,
+explain and answer questions, offline, with every claim traceable to a log line.
+
+**Read this first:** detection works moderately on BlueGene/L; failure *prediction* there does not
+beat chance; the OpenStack slow-VM warning rests on 4 labelled cases. See
+[docs/RESULTS.md](docs/RESULTS.md).
 
 ## Setup
 
-Python 3.10+.
+Python 3.10+ (built and tested on 3.14).
 
 ```bash
 make setup
 source .venv/bin/activate
 ```
 
-## Where datasets go
+## Data
 
 ```
 data/raw/OpenStack/openstack_normal1.log, openstack_normal2.log,
                    openstack_abnormal.log, anomaly_labels.txt
 data/raw/BGL/BGL.log
-data/raw/<DatasetName>/...        # any other Loghub dataset, extracted
 ```
 
-`data/raw/` is never committed. Do not keep Loghub's `*_2k.log` excerpts there (lines would be
-counted twice). For the reference-parse tests, put `BGL_2k.log`, `OpenStack_2k.log` and their
-`_structured.csv` files in `data/sample/loghub_2k/` (git-ignored; those tests skip without them).
+`data/raw/` is never committed. For the reference-parse tests put `BGL_2k.log`, `OpenStack_2k.log`
+and their `_structured.csv` files in `data/sample/loghub_2k/` (ignored; tests skip without them).
 
-## Commands
+## Run
 
 ```bash
-make verify                       # datasets, formats, labels -> data/manifest.json
-make day1 DATASET=OpenStack
-make day1 DATASET=BGL ARGS="--max-lines 0"      # full file, about 3 min, 1.2 GB
-make viewer                       # http://localhost:8501
-make viewer-static                # self-contained reports/day1_viewer.html
-make check-links
-make test
-make demo-synthetic               # end to end on generated data
+make verify                      # datasets, formats, labels
+make analyze                     # all six agents on every dataset found (BGL about 3 min, 1.3 GB)
+make viewer                      # dashboard, http://localhost:8501
+python -m logpulse analyze --dataset BGL --ask "which service is at risk"
 ```
 
-Options: `--max-lines N` (default 1,000,000; 0 = all), `--sample-every K`,
-`--time-slice START:END`, `--assume-year Y`, `--force`, `--llm`, `--config file.json`.
+## Demo
 
-## Results
+```bash
+make demo-bundle                 # slim bundle without raw logs (about 5 MB) in demo/bundle/
+make demo                        # dashboard from the bundle, offline
+make viewer-static               # self-contained backup: reports/day1_viewer.html
+docker compose up --build        # run `make demo-bundle` first; the build needs a network
+```
 
-[reports/day1_summary.md](reports/day1_summary.md), [docs/DAY1_CHECKPOINT.md](docs/DAY1_CHECKPOINT.md),
-[docs/DAY1_CHECKLIST.md](docs/DAY1_CHECKLIST.md),
-[docs/VIEWER_CHECKLIST.md](docs/VIEWER_CHECKLIST.md), design in [docs/DAY1.md](docs/DAY1.md), formats in
-[docs/FORMATS.md](docs/FORMATS.md).
+## Other
+
+```bash
+make test
+make day1 DATASET=BGL ARGS="--max-lines 0"   # Day 1 pipeline alone (writes pipeline_trace.*)
+make deck                        # presentation, RESULTS.md, DEMO_SCRIPT.md from the artifacts
+make screenshots                 # needs Google Chrome
+make check-links
+```
+
+## Documents
+
+[Architecture](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) ·
+[Final checklist](docs/FINAL_CHECKLIST.md) · [Presentation](docs/presentation.md) ·
+[Demo script](docs/DEMO_SCRIPT.md) · Day 1: [checkpoint](docs/DAY1_CHECKPOINT.md),
+[checklist](docs/DAY1_CHECKLIST.md), [design](docs/DAY1.md), [formats](docs/FORMATS.md),
+[viewer checklist](docs/VIEWER_CHECKLIST.md)
