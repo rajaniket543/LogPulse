@@ -29,6 +29,8 @@ class Config:
     events_per_window: int = 20
     # windows
     window_seconds: float | None = None  # None: dataset default, else chosen automatically
+    # OpenStack VM lifecycle limits: percentile of normal durations, fixed before evaluation
+    lifecycle_percentile: float = 99.0
     # held-out normal data for normal/abnormal file splits
     normal_fit_fraction: float = 0.8
     min_windows: int = 300
