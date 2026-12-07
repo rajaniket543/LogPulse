@@ -7,11 +7,15 @@ data/sample/loghub_2k/
 reports/*
 !reports/.gitkeep
 !reports/day1_summary.md
+!reports/candidate_signals.md
 !reports/*/
 reports/*/*
 !reports/*/report.md
 !reports/*/metrics.json
 !reports/*/agent_trace.md
+!reports/*/charts/
+reports/*/charts/*
+!reports/*/charts/*.png
 reports/synthetic_demo/
 reports/_*/
 models/

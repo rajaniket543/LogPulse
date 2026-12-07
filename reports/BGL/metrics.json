@@ -87,30 +87,30 @@
    "last_quarter": 0.0
   }
  },
- "transient_spikes": 0,
+ "transient_spikes": 380,
  "evaluation": {
   "mode": "labeled",
   "tuned": true,
   "params": {
-   "z_threshold": 8.0,
-   "consecutive_k": 1,
-   "min_events": 3
+   "z_threshold": 2.5,
+   "consecutive_k": 3,
+   "min_events": 1
   },
-  "train_f1": 0.646964856230032,
+  "train_f1": 0.585487906588824,
   "windows": {
    "fit": 2165,
    "test": 1454,
    "test_positive": 223
   },
   "test": {
-   "tp": 202,
-   "fp": 238,
-   "fn": 21,
-   "tn": 993,
-   "precision": 0.4590909090909091,
-   "recall": 0.905829596412556,
-   "f1": 0.6093514328808446,
-   "false_alarm_rate": 0.1933387489845654
+   "tp": 185,
+   "fp": 251,
+   "fn": 38,
+   "tn": 980,
+   "precision": 0.4243119266055046,
+   "recall": 0.8295964125560538,
+   "f1": 0.5614567526555387,
+   "false_alarm_rate": 0.20389926888708368
   },
   "baselines": {
    "flag_everything": {
@@ -121,43 +121,120 @@
    },
    "random_same_rate": {
     "precision": 0.15337001375515819,
-    "recall": 0.30261348005502064,
-    "f1": 0.20356804238995355,
-    "false_alarm_rate": 0.30261348005502064
+    "recall": 0.2998624484181568,
+    "f1": 0.20294180879286483,
+    "false_alarm_rate": 0.2998624484181568
    }
   },
   "recall_by_size": {
    "1-2 positive lines": {
     "windows": 86,
-    "detected": 70
+    "detected": 64
    },
    "3 or more": {
     "windows": 137,
-    "detected": 132
+    "detected": 121
    }
   },
   "incidents": {
    "positive_runs": 171,
-   "detected": 158,
+   "detected": 135,
    "median_delay_windows": 0.0
   },
   "early_warning": {
-   "trend_warnings_in_test": 2,
+   "trend_warnings_in_test": 1,
    "positive_runs": 171,
-   "runs_with_prior_warning": 4,
-   "median_lead_windows": 1.5,
-   "median_lead": "1.0 h",
-   "warnings_followed": 2,
+   "runs_with_prior_warning": 0,
+   "median_lead_windows": null,
+   "warnings_followed": 0,
    "chance_followed": 0.6499312242090785,
    "horizon_windows": 12,
+   "median_lead": null,
    "horizon": "12.0 h"
   },
   "note": "inline alert tag per line ('-' = non-alert)",
-  "split": "fit and tune before 2005-10-10 18:41:11 (first 60% of the timeline), test from then on"
+  "split": "fit and tune before 2005-10-10 18:41:11 (first 60% of the timeline), test from then on",
+  "k_comparison": [
+   {
+    "k": 1,
+    "z_threshold": 8.0,
+    "min_events": 3,
+    "fit_f1": 0.646964856230032,
+    "tp": 202,
+    "fp": 238,
+    "fn": 21,
+    "tn": 993,
+    "precision": 0.4590909090909091,
+    "recall": 0.905829596412556,
+    "f1": 0.6093514328808446,
+    "false_alarm_rate": 0.1933387489845654,
+    "spikes_suppressed": 0,
+    "suppressed_windows_that_were_positive": 0,
+    "early_warning": {
+     "trend_warnings_in_test": 3,
+     "positive_runs": 171,
+     "runs_with_prior_warning": 4,
+     "median_lead_windows": 1.5,
+     "warnings_followed": 2,
+     "chance_followed": 0.6499312242090785,
+     "horizon_windows": 12
+    }
+   },
+   {
+    "k": 2,
+    "z_threshold": 2.5,
+    "min_events": 1,
+    "fit_f1": 0.5683060109289617,
+    "tp": 189,
+    "fp": 287,
+    "fn": 34,
+    "tn": 944,
+    "precision": 0.39705882352941174,
+    "recall": 0.8475336322869955,
+    "f1": 0.5407725321888412,
+    "false_alarm_rate": 0.2331437855402112,
+    "spikes_suppressed": 119,
+    "suppressed_windows_that_were_positive": 32,
+    "early_warning": {
+     "trend_warnings_in_test": 1,
+     "positive_runs": 171,
+     "runs_with_prior_warning": 0,
+     "median_lead_windows": null,
+     "warnings_followed": 0,
+     "chance_followed": 0.6499312242090785,
+     "horizon_windows": 12
+    }
+   },
+   {
+    "k": 3,
+    "z_threshold": 2.5,
+    "min_events": 1,
+    "fit_f1": 0.585487906588824,
+    "tp": 185,
+    "fp": 251,
+    "fn": 38,
+    "tn": 980,
+    "precision": 0.4243119266055046,
+    "recall": 0.8295964125560538,
+    "f1": 0.5614567526555387,
+    "false_alarm_rate": 0.20389926888708368,
+    "spikes_suppressed": 139,
+    "suppressed_windows_that_were_positive": 36,
+    "early_warning": {
+     "trend_warnings_in_test": 1,
+     "positive_runs": 171,
+     "runs_with_prior_warning": 0,
+     "median_lead_windows": null,
+     "warnings_followed": 0,
+     "chance_followed": 0.6499312242090785,
+     "horizon_windows": 12
+    }
+   }
+  ]
  },
  "runtime": {
-  "seconds": 169.0,
-  "peak_memory_mb": 1102
+  "seconds": 177.6,
+  "peak_memory_mb": 1069
  },
  "split": {
   "kind": "time",
@@ -202,13 +279,13 @@
   }
  },
  "anomalies": {
-  "total": 704,
+  "total": 407,
   "by_type": {
-   "error spike": 559,
+   "error spike": 392,
    "response-time increase": 0,
    "resource-pressure (proxy)": 2,
-   "volume/novelty change": 143
+   "volume/novelty change": 13
   }
  },
- "trend_warnings": 4
+ "trend_warnings": 2
 }

@@ -28,7 +28,7 @@ OpenStack Nova cloud controller logs (the full download includes injected VM ano
 | templates | 56 (drain3) |
 | components | 12 |
 | labels | lines naming an injected-anomaly VM instance are positive |
-| runtime / peak memory | 17.1 s / 720 MB |
+| runtime / peak memory | 17.4 s / 706 MB |
 
 ### Files
 
@@ -50,23 +50,23 @@ Counts of events by type. `resource_pressure` is a log keyword proxy for CPU/mem
 | timeout | 0 |
 | retry | 0 |
 | connection_failure | 0 |
-| slow_request | 4,911 |
+| slow_request | 4,924 |
 | resource_pressure | 0 |
 
 ## Latency baselines per endpoint (fit data)
 
 | endpoint | requests | median ms | p95 ms |
 |---|---|---|---|
-| GET /v2/<id>/servers/detail | 61,147 | 264.6 | 365.6 |
-| POST /v2/<id>/os-server-external-events | 3,737 | 92.6 | 106.0 |
-| GET /openstack/2013-10-17/vendor_data.json | 3,686 | 220.4 | 324.3 |
-| GET /openstack/2013-10-17/meta_data.json | 3,023 | 212.6 | 277.9 |
-| GET /v2/<id>/servers/<id> | 1,869 | 196.0 | 355.4 |
-| POST /v2/<id>/servers | 1,869 | 503.4 | 652.0 |
-| DELETE /v2/<id>/servers/<id> | 1,868 | 260.6 | 297.1 |
-| GET /openstack/2012-08-10/meta_data.json | 1,868 | 229.1 | 370.4 |
-| GET /openstack/2013-10-17 | 1,867 | 214.3 | 252.2 |
-| GET /openstack/2013-10-17/user_data | 1,732 | 214.4 | 263.7 |
+| GET /v2/<id>/servers/detail | 56,358 | 264.6 | 365.6 |
+| POST /v2/<id>/os-server-external-events | 3,446 | 92.6 | 106.1 |
+| GET /openstack/2013-10-17/vendor_data.json | 3,400 | 220.5 | 325.1 |
+| GET /openstack/2013-10-17/meta_data.json | 2,783 | 213.4 | 278.8 |
+| DELETE /v2/<id>/servers/<id> | 1,723 | 260.9 | 297.0 |
+| GET /v2/<id>/servers/<id> | 1,723 | 195.9 | 319.6 |
+| POST /v2/<id>/servers | 1,723 | 503.5 | 651.4 |
+| GET /openstack/2012-08-10/meta_data.json | 1,722 | 229.2 | 371.2 |
+| GET /openstack/2013-10-17 | 1,721 | 213.8 | 252.5 |
+| GET /openstack/2013-10-17/user_data | 1,594 | 215.2 | 264.3 |
 
 ## Key events
 
@@ -86,7 +86,7 @@ All signals are **log-derived proxies**; no CPU, memory or request metrics are a
 
 | signal | median per window | first quarter mean | last quarter mean |
 |---|---|---|---|
-| volume | 134.500 | 19.083 | 102.514 |
+| volume | 135.000 | 19.083 | 102.514 |
 | error_rate | 0.000 | 0.000 | 0.001 |
 | warn_rate | 0.015 | 0.002 | 0.011 |
 | key_rate | 0.008 | 0.002 | 0.007 |
@@ -95,10 +95,10 @@ All signals are **log-derived proxies**; no CPU, memory or request metrics are a
 | timeouts | 0.000 | 0.000 | 0.000 |
 | retries | 0.000 | 0.000 | 0.000 |
 | connection_failures | 0.000 | 0.000 | 0.000 |
-| slow_requests | 3.000 | 0.450 | 2.326 |
+| slow_requests | 3.000 | 0.449 | 2.340 |
 | resource_pressure | 0.000 | 0.000 | 0.000 |
 | latency_p95 | 369.798 | 363.631 | 354.523 |
-| latency_ratio_p95 | 0.977 | 0.975 | 0.947 |
+| latency_ratio_p95 | 0.978 | 0.974 | 0.949 |
 
 ![Events over time](charts/events.png)
 
@@ -132,7 +132,7 @@ One window, one signal group, then back to baseline.
 ### 2017-05-17 06:25:00: response-time increase, driven by latency_ratio_p95
 
 - Window: 2017-05-17 06:25:00 to 2017-05-17 06:26:00
-- Above baseline: errors: baseline 0, observed 2; error_rate: baseline 0, observed 0.023; key_rate: baseline 0.008, observed 0.012; latency_ratio_p95: baseline 0.977, observed 8.25; slow_requests: baseline 3, observed 5
+- Above baseline: errors: baseline 0, observed 2; error_rate: baseline 0, observed 0.023; key_rate: baseline 0.008, observed 0.012; latency_ratio_p95: baseline 0.978, observed 8.237; slow_requests: baseline 3, observed 5
 - Components: keystonemiddleware.auth_token, nova.metadata.wsgi.server, nova.osapi_compute.wsgi.server
 - Top contributing templates:
 - T6 x12: `Active base files: <*>`
@@ -150,7 +150,7 @@ One window, one signal group, then back to baseline.
 ### 2017-05-16 03:19:00: error spike, driven by errors
 
 - Window: 2017-05-16 03:19:00 to 2017-05-16 03:20:00
-- Above baseline: errors: baseline 0, observed 24; warns: baseline 2, observed 3; key_events: baseline 1, observed 4; error_rate: baseline 0, observed 0.153; warn_rate: baseline 0.015, observed 0.019; key_rate: baseline 0.008, observed 0.025; volume: baseline 134.5, observed 157; latency_ratio_p95: baseline 0.977, observed 1.005; slow_requests: baseline 3, observed 4
+- Above baseline: errors: baseline 0, observed 24; warns: baseline 2, observed 3; key_events: baseline 1, observed 4; error_rate: baseline 0, observed 0.153; warn_rate: baseline 0.015, observed 0.019; key_rate: baseline 0.008, observed 0.025; volume: baseline 135, observed 157; latency_ratio_p95: baseline 0.978, observed 1.001; slow_requests: baseline 3, observed 4
 - Components: oslo_service.periodic_task, nova.virt.libvirt.imagecache, nova.metadata.wsgi.server, nova.api.openstack.wsgi, nova.osapi_compute.wsgi.server
 - Top contributing templates:
 - T39 x8: `File "<*>", line <*>, in <*>`
@@ -168,7 +168,7 @@ One window, one signal group, then back to baseline.
 ### 2017-05-16 16:30:00: error spike, driven by errors
 
 - Window: 2017-05-16 16:30:00 to 2017-05-16 16:31:00
-- Above baseline: errors: baseline 0, observed 24; key_events: baseline 1, observed 3; error_rate: baseline 0, observed 0.161; key_rate: baseline 0.008, observed 0.02; volume: baseline 134.5, observed 149; latency_ratio_p95: baseline 0.977, observed 1.059; slow_requests: baseline 3, observed 5
+- Above baseline: errors: baseline 0, observed 24; key_events: baseline 1, observed 3; error_rate: baseline 0, observed 0.161; key_rate: baseline 0.008, observed 0.02; volume: baseline 135, observed 149; latency_ratio_p95: baseline 0.978, observed 1.059; slow_requests: baseline 3, observed 5
 - Components: oslo_service.periodic_task, nova.osapi_compute.wsgi.server, nova.metadata.wsgi.server, nova.api.openstack.wsgi, nova.virt.libvirt.imagecache
 - Top contributing templates:
 - T39 x8: `File "<*>", line <*>, in <*>`
@@ -183,6 +183,12 @@ One window, one signal group, then back to baseline.
 [E9] openstack_normal2.log:10160  nova-compute.log.1.2017-05-17_12:02:35 2017-05-16 16:30:35.360 2931 ERROR oslo_service.periodic_task InvalidDiskInfo: Disk info file is invalid: qemu-img failed to execute on /var/lib/nova/instances/daf38630-e1ca-42b1-8b71-4df078076a47/disk : Unexpected error while running command.
 ```
 
+## Candidate early signals
+
+These are candidates, not proven prediction; prediction and validation are Day 2.
+
+- **OpenStack**: slow VM build. `openstack_abnormal.log:11901` claim, `openstack_abnormal.log:11983` "Took 42.81 seconds to build instance", against a limit of 22.31 s from normal VMs. All 4 listed VMs exceed it, and so do some normal VMs (see VM-level results). The limit is passed while the build is still running.
+
 ## Early warnings
 
 2 rising-trend warning(s). Trends are tested on many windows, so some are expected by chance.
@@ -190,7 +196,7 @@ One window, one signal group, then back to baseline.
 ### W1: rising slow_requests (no anomaly followed)
 
 - Window: 2017-05-16 19:04:00 to 2017-05-16 19:16:00
-- Above baseline: warns: baseline 2, observed 3; key_events: baseline 1, observed 2; warn_rate: baseline 0.015, observed 0.024; key_rate: baseline 0.008, observed 0.016; volume: baseline 134.5, observed 144; latency_ratio_p95: baseline 0.977, observed 1.407; slow_requests: baseline 3, observed 9
+- Above baseline: warns: baseline 2, observed 3; key_events: baseline 1, observed 2; warn_rate: baseline 0.015, observed 0.024; key_rate: baseline 0.008, observed 0.016; volume: baseline 135, observed 144; latency_ratio_p95: baseline 0.978, observed 1.408; slow_requests: baseline 3, observed 9
 - Components: nova.osapi_compute.wsgi.server, nova.virt.libvirt.imagecache, nova.metadata.wsgi.server, nova.api.openstack.wsgi, nova.compute.manager
 - Top contributing templates:
 - T1 x720: `<*> "GET <*> HTTP/<*>" status: <*> len: <*> time: <*>`
@@ -208,7 +214,7 @@ One window, one signal group, then back to baseline.
 ### W2: rising latency_ratio_p95 (no anomaly followed)
 
 - Window: 2017-05-17 11:44:00 to 2017-05-17 11:56:00
-- Above baseline: latency_ratio_p95: baseline 0.977, observed 2.644
+- Above baseline: latency_ratio_p95: baseline 0.978, observed 2.644
 - Components: nova.osapi_compute.wsgi.server
 - Top contributing templates:
 - T6 x144: `Active base files: <*>`
@@ -227,32 +233,154 @@ One window, one signal group, then back to baseline.
 
 No component was implicated.
 
-## Validation
+## VM-level results (primary OpenStack result)
 
-Split: fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 07:53:15; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 07:53:15.
+344 held-out VMs, 4 listed in anomaly_labels.txt. A VM is flagged by the window detector if an anomaly episode overlaps its lifetime, and by lifecycle timing if any phase exceeds its limit.
 
-1,384 fit windows; 387 test windows, 7 positive. thresholds NOT tuned (no positive labels in the fit data): z>3.5, k=3, min events 3.
+| method (VM level) | TP | FP | FN | TN | precision | recall | F1 | false positives, normal VMs in abnormal log | false positives, held-out normal VMs |
+|---|---|---|---|---|---|---|---|---|---|
+| window detector | 0 | 0 | 4 | 340 | n/a | 0.000 | 0.000 | 0 of 194 | 0 of 146 |
+| lifecycle timing | 4 | 11 | 0 | 329 | 0.267 | 1.000 | 0.421 | 4 of 194 | 7 of 146 |
+| flag every VM | 4 | 340 | 0 | 0 | 0.012 | 1.000 | 0.023 | all | all |
 
-| method (held-out) | precision | recall | F1 | false-alarm rate |
+Lifecycle limits also flag 63 of 1725 fit VMs (in-sample).
+
+## VM lifecycle timing
+
+> Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim.
+
+Limit per phase = p99 of normal fit VMs.
+
+| phase | normal VMs | median s | limit s | max s |
+|---|---|---|---|---|
+| build | 1,722 | 20.52 | 22.28 | 23.33 |
+| running | 1,723 | 7.56 | 8.40 | 8.92 |
+| delete | 1,723 | 1.50 | 1.73 | 2.34 |
+| total | 1,723 | 29.93 | 31.64 | 31865.87 |
+
+15 held-out VMs exceed a limit. All are in `vm_lifecycle.json`.
+
+### VM 544fd51c-4edc-4780-baae-ba1d80a0acfc (listed)
+
+- openstack_abnormal.log: build 42.8 s (limit 22.28 s); total 51.73 s (limit 31.64 s)
+
+```
+openstack_abnormal.log:11901  +  0.00 s  Attempting claim: memory 2048 MB, disk 20 GB, vcpus 1 CPU
+openstack_abnormal.log:11960  + 35.47 s  VM Started (Lifecycle Event)
+openstack_abnormal.log:11978  + 42.63 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:11979  + 42.63 s  Instance spawned successfully.
+openstack_abnormal.log:11982  + 42.77 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:11983  + 42.80 s  Took 42.81 seconds to build instance.
+openstack_abnormal.log:12005  + 50.19 s  Terminating instance
+openstack_abnormal.log:12007  + 50.41 s  Instance destroyed successfully.
+openstack_abnormal.log:12011  + 51.20 s  Took 1.00 seconds to destroy the instance on the hypervisor.
+openstack_abnormal.log:12013  + 51.73 s  Took 0.54 seconds to deallocate network for instance.
+```
+
+### VM ae651dff-c7ad-43d6-ac96-bbcd820ccca8 (listed)
+
+- openstack_abnormal.log: build 30.31 s (limit 22.28 s); total 38.94 s (limit 31.64 s)
+
+```
+openstack_abnormal.log:12024  +  0.00 s  Attempting claim: memory 2048 MB, disk 20 GB, vcpus 1 CPU
+openstack_abnormal.log:12064  + 23.16 s  VM Started (Lifecycle Event)
+openstack_abnormal.log:12084  + 30.17 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:12085  + 30.17 s  Instance spawned successfully.
+openstack_abnormal.log:12088  + 30.28 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:12089  + 30.31 s  Took 30.32 seconds to build instance.
+openstack_abnormal.log:12101  + 37.46 s  Terminating instance
+openstack_abnormal.log:12103  + 37.67 s  Instance destroyed successfully.
+openstack_abnormal.log:12107  + 38.49 s  Took 1.03 seconds to destroy the instance on the hypervisor.
+openstack_abnormal.log:12109  + 38.94 s  Took 0.44 seconds to deallocate network for instance.
+```
+
+### VM a445709b-6ad0-40ec-8860-bec60b6ca0c2 (listed)
+
+- openstack_abnormal.log: build 51.58 s (limit 22.28 s); total 60.88 s (limit 31.64 s)
+
+```
+openstack_abnormal.log:16633  +  0.00 s  Attempting claim: memory 2048 MB, disk 20 GB, vcpus 1 CPU
+openstack_abnormal.log:16710  + 45.18 s  VM Started (Lifecycle Event)
+openstack_abnormal.log:16726  + 51.43 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:16727  + 51.44 s  Instance spawned successfully.
+openstack_abnormal.log:16730  + 51.55 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:16731  + 51.58 s  Took 51.59 seconds to build instance.
+openstack_abnormal.log:16753  + 59.23 s  Terminating instance
+openstack_abnormal.log:16755  + 59.45 s  Instance destroyed successfully.
+openstack_abnormal.log:16759  + 60.26 s  Took 1.02 seconds to destroy the instance on the hypervisor.
+openstack_abnormal.log:16761  + 60.88 s  Took 0.62 seconds to deallocate network for instance.
+```
+
+### VM 1643649d-2f42-4303-bfcd-7798baec19f9 (listed)
+
+- openstack_abnormal.log: build 32.1 s (limit 22.28 s); total 40.66 s (limit 31.64 s)
+
+```
+openstack_abnormal.log:17164  +  0.00 s  Attempting claim: memory 2048 MB, disk 20 GB, vcpus 1 CPU
+openstack_abnormal.log:17212  + 25.92 s  VM Started (Lifecycle Event)
+openstack_abnormal.log:17232  + 31.96 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:17233  + 31.97 s  Instance spawned successfully.
+openstack_abnormal.log:17236  + 32.08 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:17237  + 32.10 s  Took 32.12 seconds to build instance.
+openstack_abnormal.log:17251  + 39.19 s  Terminating instance
+openstack_abnormal.log:17253  + 39.41 s  Instance destroyed successfully.
+openstack_abnormal.log:17257  + 40.22 s  Took 1.02 seconds to destroy the instance on the hypervisor.
+openstack_abnormal.log:17259  + 40.66 s  Took 0.44 seconds to deallocate network for instance.
+```
+
+### VM 97662f78-a904-4fe3-88eb-2f96d2e74fc4 (not listed)
+
+- openstack_abnormal.log: running 8.45 s (limit 8.4 s)
+
+```
+openstack_abnormal.log:7501  +  0.00 s  Attempting claim: memory 2048 MB, disk 20 GB, vcpus 1 CPU
+openstack_abnormal.log:7532  + 13.58 s  VM Started (Lifecycle Event)
+openstack_abnormal.log:7551  + 19.92 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:7552  + 19.92 s  Instance spawned successfully.
+openstack_abnormal.log:7555  + 20.03 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:7556  + 20.06 s  Took 20.07 seconds to build instance.
+openstack_abnormal.log:7577  + 28.51 s  Terminating instance
+openstack_abnormal.log:7579  + 28.73 s  Instance destroyed successfully.
+openstack_abnormal.log:7586  + 29.52 s  Took 1.00 seconds to destroy the instance on the hypervisor.
+openstack_abnormal.log:7587  + 29.97 s  Took 0.46 seconds to deallocate network for instance.
+```
+
+### VM 7eb500e0-477a-4997-b827-d28ab286cf0c (not listed)
+
+- openstack_abnormal.log: build 22.67 s (limit 22.28 s)
+
+```
+openstack_abnormal.log:10483  +  0.00 s  Attempting claim: memory 2048 MB, disk 20 GB, vcpus 1 CPU
+openstack_abnormal.log:10516  + 14.77 s  VM Started (Lifecycle Event)
+openstack_abnormal.log:10534  + 22.53 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:10535  + 22.54 s  Instance spawned successfully.
+openstack_abnormal.log:10538  + 22.65 s  VM Resumed (Lifecycle Event)
+openstack_abnormal.log:10539  + 22.67 s  Took 22.68 seconds to build instance.
+openstack_abnormal.log:10557  + 29.99 s  Terminating instance
+openstack_abnormal.log:10559  + 30.20 s  Instance destroyed successfully.
+openstack_abnormal.log:10563  + 31.01 s  Took 1.02 seconds to destroy the instance on the hypervisor.
+openstack_abnormal.log:10565  + 31.48 s  Took 0.48 seconds to deallocate network for instance.
+```
+
+## Validation (window level)
+
+Split: fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07.
+
+1,195 fit windows; 576 test windows, 7 positive. thresholds NOT tuned (no positive labels in the fit data): z>3.5, k=3, min events 3.
+
+| method (held-out windows) | precision | recall | F1 | false-alarm rate |
 |---|---|---|---|---|
 | LogPulse | n/a | 0.000 | 0.000 | 0.000 |
-| flag everything | 0.018 | 1.000 | 0.036 | 1.000 |
+| flag everything | 0.012 | 1.000 | 0.024 | 1.000 |
 | random, same flag rate | n/a | 0.000 | 0.000 | 0.000 |
 
-Confusion: TP 0, FP 0, FN 7, TN 380. Baseline rows are expected values.
+Confusion: TP 0, FP 0, FN 7, TN 569. Baseline rows are expected values.
 
 Recall by how many positive lines a window holds: 1-2 positive lines: 0/0; 3 or more: 0/7.
 
 Detection (z-score/EWMA): 0 of 3 runs of positive windows were flagged.
 
-Trend-based early warning (separate from detection): 1 warnings in the test part; 0 of 3 positive runs had one in the 10.0 min before (median lead n/a). 0 warnings were followed by a positive window; a randomly placed warning would be with probability 0.07.
-
-| labelled instance | starts | windows | overlaps a detection |
-|---|---|---|---|
-| 544fd51c-4edc-4780-baae-ba1d80a0acfc | 2017-05-14 21:07:00 | 2 | no |
-| ae651dff-c7ad-43d6-ac96-bbcd820ccca8 | 2017-05-14 21:08:00 | 2 | no |
-| a445709b-6ad0-40ec-8860-bec60b6ca0c2 | 2017-05-14 21:42:00 | 2 | no |
-| 1643649d-2f42-4303-bfcd-7798baec19f9 | 2017-05-14 21:46:00 | 2 | no |
+Trend-based early warning (separate from detection): 1 warnings in the test part; 0 of 3 positive runs had one in the 10.0 min before (median lead n/a). 0 warnings were followed by a positive window; a randomly placed warning would be with probability 0.05.
 
 lines naming an injected-anomaly VM instance are positive
 
@@ -260,6 +388,7 @@ lines naming an injected-anomaly VM instance are positive
 
 - Signals are derived from logs only; there are no CPU, memory or traffic metrics. 'Resource pressure' is a keyword proxy.
 - An episode is classified after it ends or persists, so detection is not instantaneous.
+- VM lifecycle timing: Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim.
 - OpenStack labels name 4 VM instances, so there are very few positive windows and the scores are statistically weak. The abnormal log is older than the normal logs used for fitting.
 
 ## Inputs for Day 2

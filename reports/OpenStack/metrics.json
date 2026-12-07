@@ -34,7 +34,7 @@
  "n_components": 12,
  "trends": {
   "volume": {
-   "median": 134.5,
+   "median": 135.0,
    "first_quarter": 19.082815734989648,
    "last_quarter": 102.51449275362319
   },
@@ -44,12 +44,12 @@
    "last_quarter": 0.0006193992124584212
   },
   "warn_rate": {
-   "median": 0.014925373134328358,
+   "median": 0.015151515151515152,
    "first_quarter": 0.0021289947136286787,
    "last_quarter": 0.010601612696269712
   },
   "key_rate": {
-   "median": 0.008,
+   "median": 0.008130081300813009,
    "first_quarter": 0.0015195077963834115,
    "last_quarter": 0.0070328641012728
   },
@@ -80,8 +80,8 @@
   },
   "slow_requests": {
    "median": 3.0,
-   "first_quarter": 0.4503105590062112,
-   "last_quarter": 2.3260869565217392
+   "first_quarter": 0.4492753623188406,
+   "last_quarter": 2.339544513457557
   },
   "resource_pressure": {
    "median": 0.0,
@@ -94,9 +94,9 @@
    "last_quarter": 354.5231909005763
   },
   "latency_ratio_p95": {
-   "median": 0.9773639518514006,
-   "first_quarter": 0.9747099395018594,
-   "last_quarter": 0.9465457198592077
+   "median": 0.9781099049225535,
+   "first_quarter": 0.9744271517418021,
+   "last_quarter": 0.9486454191476658
   }
  },
  "transient_spikes": 13,
@@ -110,15 +110,15 @@
   },
   "train_f1": null,
   "windows": {
-   "fit": 1384,
-   "test": 387,
+   "fit": 1195,
+   "test": 576,
    "test_positive": 7
   },
   "test": {
    "tp": 0,
    "fp": 0,
    "fn": 7,
-   "tn": 380,
+   "tn": 569,
    "precision": null,
    "recall": 0.0,
    "f1": 0.0,
@@ -126,9 +126,9 @@
   },
   "baselines": {
    "flag_everything": {
-    "precision": 0.01808785529715762,
+    "precision": 0.012152777777777778,
     "recall": 1.0,
-    "f1": 0.035532994923857864,
+    "f1": 0.024013722126929676,
     "false_alarm_rate": 1.0
    },
    "random_same_rate": {
@@ -158,54 +158,95 @@
    "positive_runs": 3,
    "runs_with_prior_warning": 0,
    "median_lead_windows": null,
-   "median_lead": null,
    "warnings_followed": 0,
-   "chance_followed": 0.06976744186046512,
+   "chance_followed": 0.046875,
    "horizon_windows": 10,
+   "median_lead": null,
    "horizon": "10.0 min"
   },
-  "instances": [
-   {
-    "instance": "544fd51c-4edc-4780-baae-ba1d80a0acfc",
-    "start": "2017-05-14 21:07:00",
-    "windows": 2,
-    "detected": false
-   },
-   {
-    "instance": "ae651dff-c7ad-43d6-ac96-bbcd820ccca8",
-    "start": "2017-05-14 21:08:00",
-    "windows": 2,
-    "detected": false
-   },
-   {
-    "instance": "a445709b-6ad0-40ec-8860-bec60b6ca0c2",
-    "start": "2017-05-14 21:42:00",
-    "windows": 2,
-    "detected": false
-   },
-   {
-    "instance": "1643649d-2f42-4303-bfcd-7798baec19f9",
-    "start": "2017-05-14 21:46:00",
-    "windows": 2,
-    "detected": false
-   }
-  ],
   "note": "lines naming an injected-anomaly VM instance are positive",
-  "split": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 07:53:15; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 07:53:15"
+  "split": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07",
+  "k_comparison": [],
+  "vm": {
+   "vms": 344,
+   "positive": 4,
+   "listed_but_not_in_test": [],
+   "unmeasured": 1,
+   "methods": {
+    "window detector": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 4,
+     "tn": 340,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0,
+     "false_alarm_rate": 0.0,
+     "false_positives_abnormal_log": 0,
+     "normal_vms_abnormal_log": 194,
+     "false_positives_heldout_normal": 0,
+     "normal_vms_heldout_normal": 146,
+     "baselines": {
+      "flag_everything": {
+       "precision": 0.011627906976744186,
+       "recall": 1.0,
+       "f1": 0.022988505747126436,
+       "false_alarm_rate": 1.0
+      },
+      "random_same_rate": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": 0.0,
+       "false_alarm_rate": 0.0
+      }
+     }
+    },
+    "lifecycle timing": {
+     "tp": 4,
+     "fp": 11,
+     "fn": 0,
+     "tn": 329,
+     "precision": 0.26666666666666666,
+     "recall": 1.0,
+     "f1": 0.42105263157894735,
+     "false_alarm_rate": 0.03235294117647059,
+     "false_positives_abnormal_log": 4,
+     "normal_vms_abnormal_log": 194,
+     "false_positives_heldout_normal": 7,
+     "normal_vms_heldout_normal": 146,
+     "baselines": {
+      "flag_everything": {
+       "precision": 0.011627906976744186,
+       "recall": 1.0,
+       "f1": 0.022988505747126436,
+       "false_alarm_rate": 1.0
+      },
+      "random_same_rate": {
+       "precision": 0.011627906976744186,
+       "recall": 0.0436046511627907,
+       "f1": 0.01835985312117503,
+       "false_alarm_rate": 0.0436046511627907
+      }
+     }
+    }
+   },
+   "fit_vms": 1725,
+   "fit_flagged_by_lifecycle": 63
+  }
  },
  "runtime": {
-  "seconds": 17.1,
-  "peak_memory_mb": 720
+  "seconds": 17.4,
+  "peak_memory_mb": 706
  },
  "split": {
   "kind": "files",
-  "cutoff": 1495007595.248,
+  "cutoff": 1494996247.3692,
   "fit_files": [
    "openstack_normal1.log",
    "openstack_normal2.log"
   ],
   "partial_file": "openstack_normal2.log",
-  "description": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 07:53:15; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 07:53:15"
+  "description": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07"
  },
  "parse": {
   "lines_processed": 207820,
@@ -246,9 +287,40 @@
    "timeout": 0,
    "retry": 0,
    "connection_failure": 0,
-   "slow_request": 4911,
+   "slow_request": 4924,
    "resource_pressure": 0
   }
+ },
+ "lifecycle": {
+  "percentile": 99.0,
+  "limits": {
+   "build": {
+    "limit": 22.276159961223602,
+    "median": 20.523500084877014,
+    "max": 23.328999996185303,
+    "n": 1722
+   },
+   "running": {
+    "limit": 8.403560075759888,
+    "median": 7.559999942779541,
+    "max": 8.924000024795532,
+    "n": 1723
+   },
+   "delete": {
+    "limit": 1.727339973449707,
+    "median": 1.502000093460083,
+    "max": 2.3350000381469727,
+    "n": 1723
+   },
+   "total": {
+    "limit": 31.643580112457276,
+    "median": 29.92900013923645,
+    "max": 31865.87399983406,
+    "n": 1723
+   }
+  },
+  "flagged_total_held_out": 15,
+  "caveat": "Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so this is a promising signal, not an accuracy claim."
  },
  "anomalies": {
   "total": 0,
