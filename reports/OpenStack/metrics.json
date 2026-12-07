@@ -235,8 +235,8 @@
   }
  },
  "runtime": {
-  "seconds": 17.4,
-  "peak_memory_mb": 706
+  "seconds": 17.3,
+  "peak_memory_mb": 687
  },
  "split": {
   "kind": "files",

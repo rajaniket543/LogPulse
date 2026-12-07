@@ -1,17 +1,21 @@
-# Agent trace: OpenStack
+# Agent run trace: OpenStack
 
-| # | step | decision | reason |
-|---|---|---|---|
-| 1 | plan | parser 'openstack' for 3 file(s) | content match 1.00 on the first 2,000 lines, verified parser |
-| 2 | plan | window 60 s | dataset default, fixed before evaluation |
-| 3 | plan | detectors: robust z-score, EWMA, IsolationForest, Mann-Kendall trend | all available libraries |
-| 4 | plan | latency signals on | response times found in sample lines |
-| 5 | plan | labelled evaluation on held-out data | label source: openstack_instance |
-| 6 | selfcheck | keep parse result | 100.00% of lines parsed with a timestamp >= 90% |
-| 7 | split | fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07 | templates, latency baselines and thresholds use only the fit part |
-| 8 | metrics | 3,864 windows of 1.0 min | 1,772 contain events |
-| 9 | anomalies | z>3.5, k=3, min events 3 | defaults: the fit data has no positive labels to tune on |
-| 10 | anomalies | categories: none | resource pressure before response time before error spike |
-| 11 | lifecycle | limits (p99): build 22.3 s, running 8.4 s, delete 1.7 s, total 31.6 s | learned from normal fit VMs only |
-| 12 | lifecycle | VM level, window detector: TP 0, FP 0, FN 4, TN 340 | 344 held-out VMs, 4 labelled |
-| 13 | lifecycle | VM level, lifecycle timing: TP 4, FP 11, FN 0, TN 329 | 344 held-out VMs, 4 labelled |
+| # | agent | action | why | tool | seconds |
+|---|---|---|---|---|---|
+| 1 | Supervisor | start analysis of OpenStack | orchestrated with LangGraph |  | 0.0 |
+| 2 | Supervisor | route to Log Ingestion and Parsing Agent | no ingestion result yet |  | 0.0 |
+| 3 | Log Ingestion and Parsing Agent | reused 207,820 of 207,820 lines into 56 templates | cached artifacts cover every line and match the input files | day1.discover, day1.profile, day1.plan, day1.parse, day1.selfcheck, day1.split, day1.templates | 0.0 |
+| 4 | Supervisor | route to Anomaly Detection Agent | no detection result yet |  | 0.0 |
+| 5 | Anomaly Detection Agent | 0 anomalies, 13 transient spikes, 2 trend warnings; held-out window F1 0.000; VM lifecycle timing TP 4 FP 11 FN 0 | reused cached detection results | day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize | 0.0 |
+| 6 | Supervisor | route to Correlation and Root Cause Agent | no rootcause result yet |  | 0.0 |
+| 7 | Correlation and Root Cause Agent | aggregated 4,137 window-component rows | ranking and prediction work from compact aggregates, not raw events | aggregate.aggregate | 0.3 |
+| 8 | Correlation and Root Cause Agent | ranked components for 3 incidents | using only the 4 windows ending at each incident's first window | evidence_graph.rank | 0.01 |
+| 9 | Correlation and Root Cause Agent | slowest step of the listed VMs: {'image to hypervisor start': 4} | compared each lifecycle step with normal fit VMs | evidence_graph.rank_vm | 0.37 |
+| 10 | Correlation and Root Cause Agent | built 18 evidence graphs with cited lines | strongest incidents and every VM over a limit | evidence_graph.incident_graph | 0.0 |
+| 11 | Supervisor | route to Failure Prediction Agent | no prediction result yet |  | 0.0 |
+| 12 | Failure Prediction Agent | in-progress alarm: 9 of 13 alarms ended over the limit, median lead 12.4 s | limits and survival curve learned from normal fit VMs only | vmrisk.run | 0.03 |
+| 13 | Failure Prediction Agent | against the 4 listed VMs: TP 4, FP 9, FN 0 | only 4 labelled VMs: a promising signal, not an accuracy claim | vmrisk.run | 0.0 |
+| 14 | Supervisor | route to Recommendation and Explanation Agent | no explanation result yet |  | 0.0 |
+| 15 | Recommendation and Explanation Agent | verified 26 of 26 cited lines | every cited file:line must exist in the data | explain.verify | 0.08 |
+| 16 | Recommendation and Explanation Agent | explained 13 predictions with why and what next | templated wording (offline) | recommend.actions | 0.0 |
+| 17 | Supervisor | finish | every requested result is present |  | 0.0 |

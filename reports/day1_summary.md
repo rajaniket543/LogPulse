@@ -4,8 +4,8 @@
 
 | dataset | lines processed / total | parse rate | time range | templates | anomalies | trend warnings | runtime | peak memory |
 |---|---|---|---|---|---|---|---|---|
-| BGL | 4,747,963 / 4,747,963 | 100.000% | 2005-06-03 22:00:00 to 2006-01-04 17:00:00 | 375 | 407 | 2 | 177.6 s | 1,069 MB |
-| OpenStack | 207,820 / 207,820 | 100.000% | 2017-05-14 19:39:00 to 2017-05-17 12:03:00 | 56 | 0 | 2 | 17.4 s | 706 MB |
+| BGL | 4,747,963 / 4,747,963 | 100.000% | 2005-06-03 22:00:00 to 2006-01-04 17:00:00 | 375 | 407 | 2 | 175.4 s | 1,112 MB |
+| OpenStack | 207,820 / 207,820 | 100.000% | 2017-05-14 19:39:00 to 2017-05-17 12:03:00 | 56 | 0 | 2 | 17.3 s | 687 MB |
 
 ## OpenStack: VM-level results (primary)
 
@@ -39,8 +39,6 @@ Keeping the spike rule (k=3) changes held-out F1 by -0.048 against k=1 (0.609 to
 | OpenStack | LogPulse | n/a | 0.000 | 0.000 | 0.000 |
 | OpenStack | flag everything | 0.012 | 1.000 | 0.024 | 1.000 |
 | OpenStack | random, same flag rate | n/a | 0.000 | 0.000 | 0.000 |
-
-Not analysed (no data found): HDFS_v1, HDFS_v2, HDFS_v3, Hadoop, Spark, Zookeeper, HPC, Thunderbird, Windows, Linux, Mac, Android_v1, Android_v2, HealthApp, Apache, OpenSSH, Proxifier.
 
 ## Checkpoint
 

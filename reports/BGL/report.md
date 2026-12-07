@@ -28,7 +28,7 @@ BlueGene/L supercomputer RAS events with alert tags.
 | templates | 375 (drain3) |
 | components | 10 |
 | labels | inline alert tag per line ('-' = non-alert) |
-| runtime / peak memory | 177.6 s / 1,069 MB |
+| runtime / peak memory | 175.4 s / 1,112 MB |
 
 ### Files
 

@@ -1,17 +1,21 @@
-# Agent trace: BGL
+# Agent run trace: BGL
 
-| # | step | decision | reason |
-|---|---|---|---|
-| 1 | plan | parser 'bgl' for 1 file(s) | content match 1.00 on the first 2,000 lines, verified parser |
-| 2 | plan | window 3600 s | dataset default, fixed before evaluation |
-| 3 | plan | detectors: robust z-score, EWMA, IsolationForest, Mann-Kendall trend | all available libraries |
-| 4 | plan | latency signals off | no response times in sample lines |
-| 5 | plan | labelled evaluation on held-out data | inline alert tags |
-| 6 | selfcheck | keep parse result | 100.00% of lines parsed with a timestamp >= 90% |
-| 7 | split | fit and tune before 2005-10-10 18:41:11 (first 60% of the timeline), test from then on | templates, latency baselines and thresholds use only the fit part |
-| 8 | metrics | 5,155 windows of 1.0 h | 3,619 contain events |
-| 9 | anomalies | z>2.5, k=3, min events 1 | tuned on fit windows only (fit F1 0.59); k limited to 2 or 3 so one-off spikes stay separate |
-| 10 | anomalies | categories: 392 x error spike, 13 x volume/novelty change, 2 x resource-pressure (proxy) | resource pressure before response time before error spike |
-| 11 | evaluate | k=1: held-out F1 0.609, 0 spikes suppressed | comparison only; the choice was made on fit data |
-| 12 | evaluate | k=2: held-out F1 0.541, 119 spikes suppressed | comparison only; the choice was made on fit data |
-| 13 | evaluate | k=3: held-out F1 0.561, 139 spikes suppressed | comparison only; the choice was made on fit data |
+| # | agent | action | why | tool | seconds |
+|---|---|---|---|---|---|
+| 1 | Supervisor | start analysis of BGL | orchestrated with LangGraph |  | 0.0 |
+| 2 | Supervisor | route to Log Ingestion and Parsing Agent | no ingestion result yet |  | 0.0 |
+| 3 | Log Ingestion and Parsing Agent | reused 4,747,963 of 4,747,963 lines into 375 templates | cached artifacts cover every line and match the input files | day1.discover, day1.profile, day1.plan, day1.parse, day1.selfcheck, day1.split, day1.templates | 0.01 |
+| 4 | Supervisor | route to Anomaly Detection Agent | no detection result yet |  | 0.0 |
+| 5 | Anomaly Detection Agent | 407 anomalies, 380 transient spikes, 2 trend warnings; held-out window F1 0.561 | reused cached detection results | day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize | 0.0 |
+| 6 | Supervisor | route to Correlation and Root Cause Agent | no rootcause result yet |  | 0.0 |
+| 7 | Correlation and Root Cause Agent | aggregated 5,018 window-component rows | ranking and prediction work from compact aggregates, not raw events | aggregate.aggregate | 5.6 |
+| 8 | Correlation and Root Cause Agent | ranked components for 407 incidents | using only the 4 windows ending at each incident's first window | evidence_graph.rank | 1.05 |
+| 9 | Correlation and Root Cause Agent | built 30 evidence graphs with cited lines | strongest incidents and every VM over a limit | evidence_graph.incident_graph | 1.77 |
+| 10 | Supervisor | route to Failure Prediction Agent | no prediction result yet |  | 0.0 |
+| 11 | Failure Prediction Agent | chose gradient boosting for: a labelled alert run starts within the next 6 windows | best PR-AUC on the validation 20%; labels are the target only, never features | predict.train | 0.33 |
+| 12 | Failure Prediction Agent | test PR-AUC 0.357 against 0.374 for the error-threshold baseline and 0.396 for chance | scored once on the last 20% of the timeline | predict.train | 0.0 |
+| 13 | Failure Prediction Agent | forecast: lowest error is last value (baseline) (test MAE 2.510); best trend method damped Holt got 16 of 202 time-to-threshold estimates right within 2 windows | method chosen on validation MAE, scored by rolling-origin backtest | forecast.run | 0.65 |
+| 14 | Supervisor | route to Recommendation and Explanation Agent | no explanation result yet |  | 0.0 |
+| 15 | Recommendation and Explanation Agent | verified 182 of 182 cited lines | every cited file:line must exist in the data | explain.verify | 3.09 |
+| 16 | Recommendation and Explanation Agent | explained 63 predictions with why and what next | templated wording (offline) | recommend.actions | 0.0 |
+| 17 | Supervisor | finish | every requested result is present |  | 0.0 |

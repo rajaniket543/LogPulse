@@ -1,0 +1,164 @@
+[
+ {
+  "step": 1,
+  "agent": "Supervisor",
+  "action": "start analysis of BGL",
+  "reason": "orchestrated with LangGraph",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 2,
+  "agent": "Supervisor",
+  "action": "route to Log Ingestion and Parsing Agent",
+  "reason": "no ingestion result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 3,
+  "agent": "Log Ingestion and Parsing Agent",
+  "action": "reused 4,747,963 of 4,747,963 lines into 375 templates",
+  "reason": "cached artifacts cover every line and match the input files",
+  "tool": "day1.discover, day1.profile, day1.plan, day1.parse, day1.selfcheck, day1.split, day1.templates",
+  "outputs": {
+   "parse_rate": 1.0,
+   "formats": [
+    "bgl"
+   ]
+  },
+  "seconds": 0.01
+ },
+ {
+  "step": 4,
+  "agent": "Supervisor",
+  "action": "route to Anomaly Detection Agent",
+  "reason": "no detection result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 5,
+  "agent": "Anomaly Detection Agent",
+  "action": "407 anomalies, 380 transient spikes, 2 trend warnings; held-out window F1 0.561",
+  "reason": "reused cached detection results",
+  "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 6,
+  "agent": "Supervisor",
+  "action": "route to Correlation and Root Cause Agent",
+  "reason": "no rootcause result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 7,
+  "agent": "Correlation and Root Cause Agent",
+  "action": "aggregated 5,018 window-component rows",
+  "reason": "ranking and prediction work from compact aggregates, not raw events",
+  "tool": "aggregate.aggregate",
+  "outputs": {},
+  "seconds": 5.6
+ },
+ {
+  "step": 8,
+  "agent": "Correlation and Root Cause Agent",
+  "action": "ranked components for 407 incidents",
+  "reason": "using only the 4 windows ending at each incident's first window",
+  "tool": "evidence_graph.rank",
+  "outputs": {},
+  "seconds": 1.05
+ },
+ {
+  "step": 9,
+  "agent": "Correlation and Root Cause Agent",
+  "action": "built 30 evidence graphs with cited lines",
+  "reason": "strongest incidents and every VM over a limit",
+  "tool": "evidence_graph.incident_graph",
+  "outputs": {},
+  "seconds": 1.77
+ },
+ {
+  "step": 10,
+  "agent": "Supervisor",
+  "action": "route to Failure Prediction Agent",
+  "reason": "no prediction result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 11,
+  "agent": "Failure Prediction Agent",
+  "action": "chose gradient boosting for: a labelled alert run starts within the next 6 windows",
+  "reason": "best PR-AUC on the validation 20%; labels are the target only, never features",
+  "tool": "predict.train",
+  "outputs": {
+   "logistic regression": 0.4331523858050613,
+   "gradient boosting": 0.43685440786686563,
+   "rolling error threshold (baseline)": 0.4396125898762108
+  },
+  "seconds": 0.33
+ },
+ {
+  "step": 12,
+  "agent": "Failure Prediction Agent",
+  "action": "test PR-AUC 0.357 against 0.374 for the error-threshold baseline and 0.396 for chance",
+  "reason": "scored once on the last 20% of the timeline",
+  "tool": "predict.train",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 13,
+  "agent": "Failure Prediction Agent",
+  "action": "forecast: lowest error is last value (baseline) (test MAE 2.510); best trend method damped Holt got 16 of 202 time-to-threshold estimates right within 2 windows",
+  "reason": "method chosen on validation MAE, scored by rolling-origin backtest",
+  "tool": "forecast.run",
+  "outputs": {},
+  "seconds": 0.65
+ },
+ {
+  "step": 14,
+  "agent": "Supervisor",
+  "action": "route to Recommendation and Explanation Agent",
+  "reason": "no explanation result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 15,
+  "agent": "Recommendation and Explanation Agent",
+  "action": "verified 182 of 182 cited lines",
+  "reason": "every cited file:line must exist in the data",
+  "tool": "explain.verify",
+  "outputs": {},
+  "seconds": 3.09
+ },
+ {
+  "step": 16,
+  "agent": "Recommendation and Explanation Agent",
+  "action": "explained 63 predictions with why and what next",
+  "reason": "templated wording (offline)",
+  "tool": "recommend.actions",
+  "outputs": {},
+  "seconds": 0.0
+ },
+ {
+  "step": 17,
+  "agent": "Supervisor",
+  "action": "finish",
+  "reason": "every requested result is present",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0
+ }
+]
