@@ -124,9 +124,14 @@ def test_isolated_alerts_can_be_tuned_for():
     table.loc[[20, 40, 60, 80, 150], "errors"] = 1
     table["error_rate"] = table["errors"] / table["volume"]
     table["label_events"] = table["errors"]
-    result = run(table)
-    assert result["params"]["min_events"] == 1
-    assert result["recall_by_size"]["1-2 positive lines"] == {"windows": 1, "detected": 1}
+    # only possible with k=1; the default grid keeps the spike rule (k of 2 or 3)
+    assert evaluate.tune(table, CFG)[0].consecutive_k in (2, 3)
+    chosen, _ = evaluate.tune(table, CFG, (1,))
+    assert chosen.min_events == 1
+    rows = evaluate.compare_k(table, CFG)
+    assert [r["k"] for r in rows] == [1, 2, 3]
+    assert rows[0]["recall"] == 1.0 and rows[1]["recall"] == 0.0
+    assert rows[1]["suppressed_windows_that_were_positive"] == 1
 
 
 def test_scores():

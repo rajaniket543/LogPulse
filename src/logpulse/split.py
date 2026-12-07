@@ -1,7 +1,8 @@
 """Which events may be used to learn baselines, templates and thresholds ("fit" data).
 
-files: logs named normal*/abnormal* -> fit on the normal files except the last part of the
-       latest one; test on the abnormal file plus that held-out normal slice.
+files: logs named normal*/abnormal* -> fit on the normal files except the last 20% of the
+       latest one's EVENTS; test on the abnormal file plus that held-out normal slice.
+       (A share of events, not of time: OpenStack's normal2 ends in hours with no VM activity.)
 time:  labelled data -> fit on the first `train_fraction` of the timeline, test on the rest.
 all:   unlabelled data -> descriptive analysis, everything is used.
 """
@@ -50,18 +51,27 @@ def file_ranges(events: Path, cfg: Config) -> dict[str, tuple[float, float]]:
     return out
 
 
+def event_quantile(events: Path, source_file: str, fraction: float, cfg: Config) -> float:
+    """Time by which `fraction` of one file's events have happened."""
+    values = [epoch_seconds(c["ts"])[(c["source_file"] == source_file).to_numpy()]
+              for c in iter_events(events, ["source_file", "ts"], cfg.chunk_rows)]
+    return float(np.nanquantile(np.concatenate(values), fraction))
+
+
 def _stamp(seconds: float) -> str:
     return str(pd.Timestamp(int(seconds), unit="s"))
 
 
-def make_split(ranges: dict[str, tuple[float, float]], labeled: bool, cfg: Config) -> Split:
+def make_split(ranges: dict[str, tuple[float, float]], labeled: bool, cfg: Config,
+               events: Optional[Path] = None) -> Split:
     names = {n: Path(n).name.lower() for n in ranges}
     abnormal = [n for n, low in names.items() if "abnormal" in low]
     normal = [n for n, low in names.items() if "normal" in low and "abnormal" not in low]
     if labeled and abnormal and normal:
         latest = max(normal, key=lambda n: ranges[n][1])
         lo, hi = ranges[latest]
-        cutoff = lo + cfg.normal_fit_fraction * (hi - lo)
+        cutoff = (event_quantile(events, latest, cfg.normal_fit_fraction, cfg) if events
+                  else lo + cfg.normal_fit_fraction * (hi - lo))
         return Split("files", cutoff, tuple(sorted(normal)), latest,
                      f"fit on {', '.join(sorted(normal))} before {_stamp(cutoff)}; test on "
                      f"{', '.join(sorted(abnormal))} plus {latest} from {_stamp(cutoff)}")

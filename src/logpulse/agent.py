@@ -1,7 +1,7 @@
 """The pipeline: typed shared state plus one node per stage.
 
 discover -> profile -> plan -> parse -> selfcheck -> split -> templates -> metrics
--> anomalies -> evaluate -> summarize
+-> anomalies -> evaluate -> lifecycle -> summarize
 
 Every choice the agent makes is recorded and written to reports/<Dataset>/agent_trace.{md,json}.
 """
@@ -20,13 +20,14 @@ from typing import Any, Callable, Optional, TypedDict
 
 import pandas as pd
 
-from . import anomaly, charts, evaluate, evaluate_labeled, evidence, llm, metrics, report
+from . import anomaly, charts, evaluate, evaluate_labeled, evidence, lifecycle, llm, metrics
+from . import report, vm_scoring
 from .config import DATASET_DEFAULTS, Config
 from .datasets import is_sample_only
 from .discover import Dataset, discover, profile
 from .formats import BY_NAME, ParseContext, score_formats
-from .io import EVENT_SUFFIX, SCHEMA_VERSION, iter_events, iter_lines
-from .labels import UUID_RE, load_labeler
+from .io import EVENT_SUFFIX, SCHEMA_VERSION, iter_lines
+from .labels import load_labeler
 from .latency import LatencyBaseline
 from .parse import run_parse
 from .split import Split, file_ranges, make_split
@@ -58,6 +59,8 @@ class PipelineState:
     trace: list[dict[str, str]] = field(default_factory=list)
     split: Split = field(default_factory=Split)
     train_f1: Optional[float] = None
+    k_comparison: list[dict[str, Any]] = field(default_factory=list)
+    vm: dict[str, Any] = field(default_factory=dict)
     started: float = field(default_factory=time.time)
 
     def decide(self, step: str, decision: str, reason: str) -> None:
@@ -234,7 +237,7 @@ def node_selfcheck(state: PipelineState) -> None:
 def node_split(state: PipelineState) -> None:
     """Decide which data may be used for learning before anything is learned."""
     ranges = file_ranges(state.parsed_path, state.cfg)
-    state.split = make_split(ranges, state.labeled, state.cfg)
+    state.split = make_split(ranges, state.labeled, state.cfg, state.parsed_path)
     state.decide("split", state.split.description,
                  "templates, latency baselines and thresholds use only the fit part")
     state.parse["file_ranges"] = {
@@ -273,13 +276,15 @@ def node_anomalies(state: PipelineState) -> None:
     table = state.metrics["windows"]
     fit = None
     if state.labeled:
+        state.k_comparison = evaluate_labeled.compare_k(table, state.cfg)
         state.cfg, state.train_f1 = evaluate_labeled.tune(table, state.cfg)
         fit = evaluate_labeled.split_masks(table)[0]
         cfg = state.cfg
         state.decide(
             "anomalies",
             f"z>{cfg.z_threshold:g}, k={cfg.consecutive_k}, min events {cfg.min_events}",
-            f"tuned on fit windows only (fit F1 {state.train_f1:.2f})" if state.train_f1 is not None
+            f"tuned on fit windows only (fit F1 {state.train_f1:.2f}); k limited to 2 or 3 "
+            "so one-off spikes stay separate" if state.train_f1 is not None
             else "defaults: the fit data has no positive labels to tune on")
     state.detection = anomaly.detect(table, state.cfg, fit)
     state.warnings = anomaly.early_warnings(table, state.detection, state.cfg)
@@ -298,35 +303,18 @@ def node_anomalies(state: PipelineState) -> None:
           f"spikes, {len(state.warnings)} trend warnings")
 
 
-def _instance_windows(state: PipelineState) -> dict[str, tuple[int, int]]:
-    """First and last window of every labelled VM instance."""
-    labelled = load_labeler(state.dataset).instances
-    spans: dict[str, tuple[int, int]] = {}
-    for chunk in iter_events(state.events_path, ["ts", "ts_source", "label", "message"],
-                             state.cfg.chunk_rows):
-        chunk = chunk[(chunk["label"] == 1).fillna(False).to_numpy(dtype=bool)]
-        if chunk.empty:
-            continue
-        usable, seconds = metrics._usable(chunk, state.grid.unit == "lines")
-        for message, window in zip(usable["message"], state.grid.index(seconds)):
-            name = next((u for u in UUID_RE.findall(message) if u in labelled), None)
-            if name is None:
-                continue
-            first, last = spans.get(name, (window, window))
-            spans[name] = (int(min(first, window)), int(max(last, window)))
-    return spans
-
-
 def node_evaluate(state: PipelineState) -> None:
     table = state.metrics["windows"]
     if state.labeled:
-        instances = (_instance_windows(state)
-                     if state.parse["label_kind"] == "openstack_instance" else None)
         state.evaluation = evaluate_labeled.evaluate(
-            table, state.grid, state.detection, state.warnings, state.cfg, state.train_f1,
-            instances)
+            table, state.grid, state.detection, state.warnings, state.cfg, state.train_f1)
         state.evaluation["note"] = state.parse["label_note"]
         state.evaluation["split"] = state.split.description
+        state.evaluation["k_comparison"] = state.k_comparison
+        for row in state.k_comparison:
+            state.decide("evaluate", f"k={row['k']}: held-out F1 {row['f1']:.3f}, "
+                                     f"{row['spikes_suppressed']} spikes suppressed",
+                         "comparison only; the choice was made on fit data")
         test = state.evaluation["test"]
         print(f"  held-out: precision={test['precision']} recall={test['recall']} "
               f"f1={test['f1']} false-alarm={test['false_alarm_rate']}")
@@ -334,6 +322,45 @@ def node_evaluate(state: PipelineState) -> None:
         state.evaluation = evaluate.evaluate_synthetic(
             state.events_path, table, state.grid, state.cfg)
         print(f"  synthetic injection: {report._result(state.evaluation)}")
+
+
+def node_lifecycle(state: PipelineState) -> None:
+    """VM timing and VM-level scoring, for OpenStack-format logs."""
+    if "openstack" not in state.profile["formats"]:
+        return
+    result = lifecycle.analyse(state.events_path, state.split, state.cfg)
+    if result is None:
+        state.decide("lifecycle", "skipped", "no VM instances with measurable phases")
+        return
+    limits = ", ".join(f"{p} {v['limit']:.1f} s" for p, v in result["limits"].items())
+    state.decide("lifecycle", f"limits (p{result['percentile']:g}): {limits}",
+                 "learned from normal fit VMs only")
+    labelled = load_labeler(state.dataset).instances
+    if labelled:
+        state.evaluation["vm"] = vm_scoring.score(
+            result["vms"], labelled, state.detection["episodes"], state.grid)
+        for name, r in state.evaluation["vm"]["methods"].items():
+            state.decide("lifecycle", f"VM level, {name}: TP {r['tp']}, FP {r['fp']}, "
+                                      f"FN {r['fn']}, TN {r['tn']}",
+                         f"{state.evaluation['vm']['vms']} held-out VMs, "
+                         f"{state.evaluation['vm']['positive']} labelled")
+    pd.DataFrame(result["vms"]).drop(columns=["first", "last"]).to_csv(
+        state.processed / "vm_lifecycle.csv", index=False)
+    # evidence: labelled VMs first, then held-out false positives
+    flagged = sorted((r for r in result["vms"] if r["flagged"] and not r["fit"]),
+                     key=lambda r: (r["instance"] not in labelled, r["start"]))
+    state.vm = {
+        "percentile": result["percentile"], "limits": result["limits"],
+        "caveat": lifecycle.CAVEAT,
+        "flagged": [{**{k: r[k] for k in ("instance", "source_file", "start", "exceeded",
+                                          "build_s", "running_s", "delete_s", "total_s")},
+                     "labelled": r["instance"] in labelled,
+                     "timeline": lifecycle.timeline(result["timelines"][r["instance"]])}
+                    for r in flagged[:20]],
+        "flagged_total_held_out": len(flagged),
+    }
+    (state.processed / "vm_lifecycle.json").write_text(json.dumps(state.vm, indent=1))
+    print(f"  {len(flagged)} held-out VM(s) over a lifecycle limit")
 
 
 def _limitations(state: PipelineState) -> list[str]:
@@ -347,12 +374,14 @@ def _limitations(state: PipelineState) -> list[str]:
         if state.name == "BGL":
             out.insert(1, "This sample spreads 2,000 lines over about 7 months (not a contiguous "
                           "slice), so per-window volume, trends and warnings reflect the sampling.")
-    if state.cfg.consecutive_k == 1:
-        out.append("Tuning chose k=1, so every flagged window counts as an anomaly: the "
-                   "spike-versus-anomaly rule is effectively off for this dataset.")
+    if state.k_comparison:
+        out.append("Tuning is limited to k of 2 or 3 to keep the spike-versus-anomaly rule; "
+                   "see the comparison with k=1 for what that costs.")
     if state.name == "BGL":
         out.append("BGL labels are per-line alert tags; a window counts as positive if it holds "
                    "any alert line.")
+    if state.vm:
+        out.append("VM lifecycle timing: " + lifecycle.CAVEAT)
     if state.parse["label_kind"] == "openstack_instance":
         out.append("OpenStack labels name 4 VM instances, so there are very few positive windows "
                    "and the scores are statistically weak. The abnormal log is older than the "
@@ -435,6 +464,7 @@ def node_summarize(state: PipelineState) -> None:
                                   if e["kind"] == "transient_spike" and e.get("evidence")),
                                  key=lambda e: -e["max_z"])[:3],
         "warnings": state.warnings,
+        "lifecycle": state.vm,
         "affected_components": sorted(involved.items(), key=lambda kv: -kv[1])[:10],
         "evaluation": state.evaluation,
         "tags": report.scenario_tags(anomalies, state.warnings, span),
@@ -468,7 +498,7 @@ NODES: list[tuple[str, Callable[[PipelineState], None]]] = [
     ("discover", node_discover), ("profile", node_profile), ("plan", node_plan),
     ("parse", node_parse), ("selfcheck", node_selfcheck), ("split", node_split),
     ("templates", node_templates), ("metrics", node_metrics), ("anomalies", node_anomalies),
-    ("evaluate", node_evaluate), ("summarize", node_summarize),
+    ("evaluate", node_evaluate), ("lifecycle", node_lifecycle), ("summarize", node_summarize),
 ]
 
 

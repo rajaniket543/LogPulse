@@ -8,6 +8,8 @@ from typing import Any, Optional
 
 from . import mdhtml
 
+CANDIDATE_NOTE = "candidates, not proven prediction; prediction and validation are Day 2"
+
 DESCRIPTIONS = {
     "HDFS_v1": "Hadoop Distributed File System block operations from a large cloud cluster.",
     "HDFS_v2": "HDFS name-node and data-node daemon logs from a lab cluster.",
@@ -114,7 +116,7 @@ def _validation(ev: dict[str, Any]) -> list[str]:
                f"{w['fit']:,} fit windows; {w['test']:,} test windows, {w['test_positive']:,} "
                f"positive. {how}: z>{params['z_threshold']:g}, k={params['consecutive_k']}, "
                f"min events {params['min_events']}.", ""]
-        out += table(["method (held-out)", "precision", "recall", "F1", "false-alarm rate"],
+        out += table(["method (held-out windows)", "precision", "recall", "F1", "false-alarm rate"],
                      result_rows(ev))
         out += ["", f"Confusion: TP {test['tp']}, FP {test['fp']}, FN {test['fn']}, "
                     f"TN {test['tn']}. Baseline rows are expected values.", "",
@@ -134,10 +136,10 @@ def _validation(ev: dict[str, Any]) -> list[str]:
                     f"{early['median_lead'] or 'n/a'}). {early['warnings_followed']} warnings were "
                     f"followed by a positive window; a randomly placed warning would be with "
                     f"probability {_num(early['chance_followed'])}."]
-        if ev.get("instances"):
-            out += [""] + table(["labelled instance", "starts", "windows", "overlaps a detection"], [
-                [r["instance"], r["start"], r["windows"], "yes" if r["detected"] else "no"]
-                for r in ev["instances"]])
+        if ev.get("k_comparison"):
+            out += ["", "### Spike-versus-anomaly rule: k compared on the same held-out data", ""]
+            out += table(K_HEADER, k_rows(ev["k_comparison"], params["consecutive_k"]))
+            out += ["", k_cost(ev["k_comparison"], params["consecutive_k"])]
         if ev.get("note"):
             out += ["", ev["note"]]
         return out
@@ -161,6 +163,94 @@ def _validation(ev: dict[str, Any]) -> list[str]:
         ])]
 
 
+def vm_rows(vm: dict[str, Any]) -> list[list[Any]]:
+    rows = []
+    for name, r in vm["methods"].items():
+        rows.append([name, r["tp"], r["fp"], r["fn"], r["tn"], _num(r["precision"], 3),
+                     _num(r["recall"], 3), _num(r["f1"], 3),
+                     f"{r['false_positives_abnormal_log']} of {r['normal_vms_abnormal_log']}",
+                     f"{r['false_positives_heldout_normal']} of {r['normal_vms_heldout_normal']}"])
+    everything = next(iter(vm["methods"].values()))["baselines"]["flag_everything"]
+    positive, total = vm["positive"], vm["vms"]
+    rows.append(["flag every VM", positive, total - positive, 0, 0,
+                 _num(everything["precision"], 3), _num(everything["recall"], 3),
+                 _num(everything["f1"], 3), "all", "all"])
+    return rows
+
+
+VM_HEADER = ["method (VM level)", "TP", "FP", "FN", "TN", "precision", "recall", "F1",
+             "false positives, normal VMs in abnormal log",
+             "false positives, held-out normal VMs"]
+K_HEADER = ["k", "z", "min events", "precision", "recall", "F1", "false-alarm rate",
+            "transient spikes suppressed", "positive windows among them", "trend warnings",
+            "alert runs warned", "warnings followed"]
+
+
+def k_rows(comparison: list[dict[str, Any]], chosen: int) -> list[list[Any]]:
+    return [[f"{r['k']}" + (" (used)" if r["k"] == chosen else ""), f"{r['z_threshold']:g}",
+             r["min_events"], _num(r["precision"], 3), _num(r["recall"], 3), _num(r["f1"], 3),
+             _num(r["false_alarm_rate"], 3), r["spikes_suppressed"],
+             r["suppressed_windows_that_were_positive"],
+             r["early_warning"]["trend_warnings_in_test"],
+             f"{r['early_warning']['runs_with_prior_warning']} of {r['early_warning']['positive_runs']}",
+             f"{r['early_warning']['warnings_followed']} of "
+             f"{r['early_warning']['trend_warnings_in_test']}"] for r in comparison]
+
+
+def k_cost(comparison: list[dict[str, Any]], chosen: int) -> str:
+    by_k = {r["k"]: r for r in comparison}
+    return (f"Keeping the spike rule (k={chosen}) changes held-out F1 by "
+            f"{by_k[chosen]['f1'] - by_k[1]['f1']:+.3f} against k=1 "
+            f"({by_k[1]['f1']:.3f} to {by_k[chosen]['f1']:.3f}).")
+
+
+def vm_section(s: dict[str, Any]) -> list[str]:
+    vm, life = s["evaluation"].get("vm"), s.get("lifecycle")
+    out: list[str] = []
+    if vm:
+        out += ["## VM-level results (primary OpenStack result)", "",
+                f"{vm['vms']} held-out VMs, {vm['positive']} listed in anomaly_labels.txt. A VM is "
+                "flagged by the window detector if an anomaly episode overlaps its lifetime, and "
+                "by lifecycle timing if any phase exceeds its limit.", ""]
+        out += table(VM_HEADER, vm_rows(vm))
+        out += ["", f"Lifecycle limits also flag {vm['fit_flagged_by_lifecycle']} of "
+                    f"{vm['fit_vms']} fit VMs (in-sample).", ""]
+    if life:
+        out += ["## VM lifecycle timing", "", f"> {life['caveat']}", "",
+                f"Limit per phase = p{life['percentile']:g} of normal fit VMs.", ""]
+        out += table(["phase", "normal VMs", "median s", "limit s", "max s"], [
+            [p, f"{v['n']:,}", f"{v['median']:.2f}", f"{v['limit']:.2f}", f"{v['max']:.2f}"]
+            for p, v in life["limits"].items()])
+        shown = [f for f in life["flagged"] if f["labelled"]] + [
+            f for f in life["flagged"] if not f["labelled"]][:2]
+        out += ["", f"{life['flagged_total_held_out']} held-out VMs exceed a limit. All are in "
+                    "`vm_lifecycle.json`.", ""]
+        for item in shown:
+            over = "; ".join(f"{p} {v[0]} s (limit {v[1]} s)" for p, v in item["exceeded"].items())
+            out += [f"### VM {item['instance']} ({'listed' if item['labelled'] else 'not listed'})",
+                    "", f"- {item['source_file']}: {over}", "", "```"]
+            out += [f"{item['source_file']}:{e['line_no']}  +{e['after_s']:6.2f} s  {e['message']}"
+                    for e in item["timeline"] if _key_event_of_lifecycle(e["message"])]
+            out += ["```", ""]
+    return out
+
+
+def _key_event_of_lifecycle(message: str) -> bool:
+    return any(text in message for text in (
+        "Attempting claim", "VM Started", "VM Resumed", "spawned successfully",
+        "seconds to build", "Terminating instance", "destroyed successfully",
+        "seconds to destroy", "to deallocate network"))
+
+
+def candidate_signals(reports_dir: Path, dataset: Optional[str] = None) -> list[str]:
+    """Hand-picked, hand-verified examples kept in reports/candidate_signals.md."""
+    path = reports_dir / "candidate_signals.md"
+    if not path.is_file():
+        return []
+    rows = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.startswith("- ")]
+    return [ln for ln in rows if dataset is None or ln.startswith(f"- **{dataset}")]
+
+
 def category_counts(anomalies: list[dict[str, Any]]) -> dict[str, int]:
     names = ["error spike", "response-time increase", "resource-pressure (proxy)",
              "volume/novelty change"]
@@ -179,13 +269,17 @@ def write_metrics(folder: Path, s: dict[str, Any]) -> None:
         "label_kind", "file_ranges")}
     data["templates"] = {k: s["templates"][k] for k in
                          ("engine", "templates", "key_event_templates", "event_types")}
+    life = s.get("lifecycle")
+    if life:
+        data["lifecycle"] = {k: life[k] for k in
+                             ("percentile", "limits", "flagged_total_held_out", "caveat")}
     data["anomalies"] = {"total": len(s["anomalies"]), "by_type": category_counts(s["anomalies"])}
     data["trend_warnings"] = len(s["warnings"])
     (folder / "metrics.json").write_text(json.dumps(data, indent=1, default=str) + "\n",
                                          encoding="utf-8")
 
 
-def build_markdown(s: dict[str, Any]) -> str:
+def build_markdown(s: dict[str, Any], examples: Optional[list[str]] = None) -> str:
     parse, grid = s["parse"], s["grid"]
     out = [f"# LogPulse Day 1 report: {s['dataset']}", ""]
     if s["synthetic_data"]:
@@ -275,6 +369,9 @@ def build_markdown(s: dict[str, Any]) -> str:
         for spike in s["spike_examples"]:
             out += [f"### {spike['evidence']['window']['start']}: {spike['category']}, driven by "
                     f"{spike['driver']}", ""] + _evidence_block(spike) + [""]
+    if examples:
+        out += ["## Candidate early signals", "", f"These are {CANDIDATE_NOTE}.", ""]
+        out += examples + [""]
     out += ["## Early warnings", "",
             f"{len(s['warnings'])} rising-trend warning(s). Trends are tested on many windows, "
             "so some are expected by chance.", ""]
@@ -287,7 +384,8 @@ def build_markdown(s: dict[str, Any]) -> str:
     out += table(["component", "anomaly episodes involved"],
                  [[c, n] for c, n in s["affected_components"]]) if s["affected_components"] \
         else ["No component was implicated."]
-    out += ["", "## Validation", ""] + _validation(s["evaluation"])
+    out += [""] + vm_section(s)
+    out += ["## Validation (window level)", ""] + _validation(s["evaluation"])
     out += ["", "## Limitations", ""] + [f"- {item}" for item in s["limitations"]]
     out += ["", "## Inputs for Day 2", ""] + [f"- `{p}`" for p in s["day2_inputs"]]
     return "\n".join(out) + "\n"
@@ -295,7 +393,7 @@ def build_markdown(s: dict[str, Any]) -> str:
 
 def write_report(folder: Path, summary: dict[str, Any]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    markdown = build_markdown(summary)
+    markdown = build_markdown(summary, candidate_signals(folder.parent, summary["dataset"]))
     (folder / "report.md").write_text(markdown, encoding="utf-8")
     (folder / "report.html").write_text(
         mdhtml.convert(markdown, f"LogPulse {summary['dataset']}"), encoding="utf-8")
@@ -316,7 +414,8 @@ def _result(ev: dict[str, Any]) -> str:
     return f"synthetic: burst {'detected' if burst['detected'] else 'missed'}, ramp {warned}"
 
 
-def build_day1(summaries: list[dict[str, Any]], missing: list[str]) -> str:
+def build_day1(summaries: list[dict[str, Any]], missing: list[str],
+               examples: Optional[list[str]] = None) -> str:
     out = ["# LogPulse Day 1 summary", ""]
     if any(s["synthetic_data"] for s in summaries):
         out += ["> Contains SYNTHETIC DATA results (generated test input, not real logs).", ""]
@@ -328,7 +427,20 @@ def build_day1(summaries: list[dict[str, Any]], missing: list[str]) -> str:
          f"{s['templates']['templates']:,}", f"{len(s['anomalies']):,}", len(s["warnings"]),
          f"{s['runtime']['seconds']:,} s", f"{s['runtime']['peak_memory_mb']:,} MB"]
         for s in summaries])
-    out += ["", "## Held-out results", ""]
+    for s in summaries:
+        if s["evaluation"].get("vm"):
+            vm = s["evaluation"]["vm"]
+            out += ["", f"## {s['dataset']}: VM-level results (primary)", "",
+                    f"{vm['vms']} held-out VMs, {vm['positive']} labelled.", ""]
+            out += table(VM_HEADER, vm_rows(vm))
+            out += ["", f"> {s['lifecycle']['caveat']}"]
+    for s in summaries:
+        ev = s["evaluation"]
+        if ev.get("k_comparison"):
+            out += ["", f"## {s['dataset']}: spike rule, k compared (held-out windows)", ""]
+            out += table(K_HEADER, k_rows(ev["k_comparison"], ev["params"]["consecutive_k"]))
+            out += ["", k_cost(ev["k_comparison"], ev["params"]["consecutive_k"])]
+    out += ["", "## Held-out results (window level)", ""]
     rows = []
     for s in summaries:
         ev = s["evaluation"]
@@ -372,12 +484,9 @@ def build_day1(summaries: list[dict[str, Any]], missing: list[str]) -> str:
             f"warned in advance (median lead {early['median_lead'] or 'n/a'}); followed "
             f"{early['warnings_followed']}/{early['trend_warnings_in_test']} vs chance "
             f"{_num(early['chance_followed'])}")
-        hit = next((w for w in s["warnings"]
-                    if (w["lead_windows"] or 0) > 0 and w.get("evidence", {}).get("lines")), None)
-        if hit:
-            line = hit["evidence"]["lines"][0]
-            out.append(f"  - example: rising {', '.join(hit['metrics'])} {hit['lead']} before a "
-                       f"detection, `{line['source_file']}:{line['line_no']}`")
+
+    out += ["", "### Candidate early signals", "", f"These are {CANDIDATE_NOTE}.", ""]
+    out += examples or ["None recorded."]
     return "\n".join(out) + "\n"
 
 
@@ -389,7 +498,8 @@ def write_day1(reports_dir: Path, missing: list[str]) -> Optional[Path]:
     if not summaries:
         return None
     markdown = build_day1(summaries, [m for m in missing
-                                      if m not in {s["dataset"] for s in summaries}])
+                                      if m not in {s["dataset"] for s in summaries}],
+                          candidate_signals(reports_dir))
     path = reports_dir / "day1_summary.md"
     path.write_text(markdown, encoding="utf-8")
     path.with_suffix(".html").write_text(mdhtml.convert(markdown, "LogPulse Day 1"),

@@ -7,12 +7,14 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 
-from .anomaly import detect
+from .anomaly import detect, early_warnings
 from .config import Config
 from .metrics import Grid
 
 Z_GRID = (0.5, 1.5, 2.5, 3.5, 5.0, 8.0)
-K_GRID = (1, 2, 3, 5)
+# k=1 would switch the spike-versus-anomaly rule off, so tuning may only pick 2 or 3
+K_GRID = (2, 3)
+COMPARE_K = (1, 2, 3)
 MIN_EVENTS_GRID = (1, 3)
 
 
@@ -29,6 +31,14 @@ def split_masks(table: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     volume = table["volume"].to_numpy()
     fit_events = table["fit_events"].to_numpy()
     return (volume > 0) & (fit_events == volume), (volume > 0) & (fit_events == 0)
+
+
+def test_period(table: pd.DataFrame) -> np.ndarray:
+    """Whether each window lies in the test part, empty windows included."""
+    volume = table["volume"].to_numpy()
+    _, test = split_masks(table)
+    last_active = np.maximum.accumulate(np.where(volume > 0, np.arange(len(table)), 0))
+    return test[last_active]
 
 
 def predictions(n: int, episodes: list[dict[str, Any]]) -> np.ndarray:
@@ -65,7 +75,8 @@ def baselines(truth: np.ndarray, pred: np.ndarray) -> dict[str, dict[str, Option
     return {"flag_everything": row(1.0), "random_same_rate": row(rate)}
 
 
-def tune(table: pd.DataFrame, cfg: Config) -> tuple[Config, Optional[float]]:
+def tune(table: pd.DataFrame, cfg: Config,
+         k_grid: tuple[int, ...] = K_GRID) -> tuple[Config, Optional[float]]:
     """Grid search on the leading fit windows. Without positives there, keep the defaults."""
     truth, scorable = window_truth(table, cfg)
     fit, _ = split_masks(table)
@@ -79,7 +90,7 @@ def tune(table: pd.DataFrame, cfg: Config) -> tuple[Config, Optional[float]]:
         for z in Z_GRID:
             base_cfg = replace(cfg, z_threshold=z, min_events=min_events)
             detection = detect(train, base_cfg, fit[:cut])
-            for k in K_GRID:
+            for k in k_grid:
                 candidate = replace(base_cfg, consecutive_k=k)
                 pred = predictions(cut, _reclassify(detection["episodes"], candidate))
                 f1 = scores(truth[:cut][mask], pred[mask])["f1"] or 0.0
@@ -92,6 +103,60 @@ def _reclassify(episodes: list[dict[str, Any]], cfg: Config) -> list[dict[str, A
     """`consecutive_k` only changes the episode rule, so detectors need not be rerun."""
     return [{**e, "kind": "anomaly" if e["length"] >= cfg.consecutive_k
              or e["signals"] >= cfg.min_signals else "transient_spike"} for e in episodes]
+
+
+def early_stats(table: pd.DataFrame, warnings: list[dict[str, Any]], truth: np.ndarray,
+                cfg: Config) -> dict[str, Any]:
+    """Trend warnings raised in the test period against the labelled windows that follow."""
+    _, scorable = window_truth(table, cfg)
+    test = split_masks(table)[1] & scorable
+    period = test_period(table)
+    horizon = cfg.warning_horizon
+    ahead = np.array([truth[i + 1:i + 1 + horizon].any() for i in range(len(table))])
+    for w in warnings:
+        after = np.flatnonzero(truth[w["raised"] + 1:w["raised"] + 1 + horizon])
+        w["in_test"] = bool(period[w["raised"]])
+        w["next_positive"] = int(w["raised"] + 1 + after[0]) if len(after) else None
+    raised = [w["raised"] for w in warnings if w["in_test"]]
+    runs = _onsets(truth, test)
+    leads = []
+    for first, _ in runs:
+        before = [r for r in raised if first - horizon <= r < first]
+        if before:
+            leads.append(first - min(before) - 1)
+    return {"trend_warnings_in_test": len(raised), "positive_runs": len(runs),
+            "runs_with_prior_warning": len(leads),
+            "median_lead_windows": float(np.median(leads)) if leads else None,
+            "warnings_followed": int(sum(ahead[r] for r in raised)),
+            "chance_followed": float(ahead[test].mean()) if test.any() else None,
+            "horizon_windows": horizon}
+
+
+def compare_k(table: pd.DataFrame, cfg: Config) -> list[dict[str, Any]]:
+    """Held-out results with k fixed at 1, 2 and 3, other thresholds tuned on fit data each time."""
+    truth, scorable = window_truth(table, cfg)
+    fit, test = split_masks(table)
+    test = test & scorable
+    rows = []
+    for k in COMPARE_K:
+        chosen, train_f1 = tune(table, cfg, (k,))
+        if train_f1 is None:
+            return []
+        detection = detect(table, chosen, fit)
+        episodes = detection["episodes"]
+        early = early_stats(table, early_warnings(table, detection, chosen), truth, chosen)
+        pred = predictions(len(table), episodes)
+        spikes = [e for e in episodes
+                  if e["kind"] == "transient_spike" and test[e["start"]:e["end"] + 1].any()]
+        suppressed = np.zeros(len(table), dtype=bool)
+        for e in spikes:
+            suppressed[e["start"]:e["end"] + 1] = True
+        rows.append({"k": k, "z_threshold": chosen.z_threshold, "min_events": chosen.min_events,
+                     "fit_f1": train_f1, **scores(truth[test], pred[test]),
+                     "spikes_suppressed": len(spikes),
+                     "suppressed_windows_that_were_positive": int((suppressed & test & truth).sum()),
+                     "early_warning": early})
+    return rows
 
 
 def _onsets(truth: np.ndarray, test: np.ndarray) -> list[tuple[int, int]]:
@@ -111,8 +176,8 @@ def _onsets(truth: np.ndarray, test: np.ndarray) -> list[tuple[int, int]]:
 
 
 def evaluate(table: pd.DataFrame, grid: Grid, detection: dict[str, Any],
-             warnings: list[dict[str, Any]], cfg: Config, train_f1: Optional[float],
-             instances: Optional[dict[str, tuple[int, int]]] = None) -> dict[str, Any]:
+             warnings: list[dict[str, Any]], cfg: Config,
+             train_f1: Optional[float]) -> dict[str, Any]:
     truth, scorable = window_truth(table, cfg)
     fit, test = split_masks(table)
     test = test & scorable
@@ -146,30 +211,9 @@ def evaluate(table: pd.DataFrame, grid: Grid, detection: dict[str, Any],
     result["incidents"] = {"positive_runs": len(runs), "detected": len(delays),
                            "median_delay_windows": float(np.median(delays)) if delays else None}
 
-    horizon = cfg.warning_horizon
-    ahead = np.array([truth[i + 1:i + 1 + horizon].any() for i in range(len(table))])
-    raised = [w["raised"] for w in warnings if test[w["raised"]]]
-    leads = []
-    for first, _ in runs:
-        before = [r for r in raised if first - horizon <= r < first]
-        if before:
-            leads.append(first - min(before) - 1)
-    result["early_warning"] = {
-        "trend_warnings_in_test": len(raised),
-        "positive_runs": len(runs),
-        "runs_with_prior_warning": len(leads),
-        "median_lead_windows": float(np.median(leads)) if leads else None,
-        "median_lead": grid.duration(int(np.median(leads))) if leads else None,
-        "warnings_followed": int(sum(ahead[r] for r in raised)),
-        "chance_followed": float(ahead[test].mean()) if test.any() else None,
-        "horizon_windows": horizon,
-        "horizon": grid.duration(horizon),
-    }
-
-    if instances:
-        rows = []
-        for name, (first, last) in sorted(instances.items(), key=lambda kv: kv[1]):
-            rows.append({"instance": name, "start": grid.start_label(first),
-                         "windows": last - first + 1, "detected": bool(pred[first:last + 1].any())})
-        result["instances"] = rows
+    early = early_stats(table, warnings, truth, cfg)
+    median = early["median_lead_windows"]
+    early["median_lead"] = None if median is None else grid.duration(int(median))
+    early["horizon"] = grid.duration(early["horizon_windows"])
+    result["early_warning"] = early
     return result

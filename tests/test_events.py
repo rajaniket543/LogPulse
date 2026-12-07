@@ -11,7 +11,9 @@ from logpulse.config import Config
 from logpulse.datasets import verify
 from logpulse.discover import discover, profile
 from logpulse.events import classify, clean_line, error_code_from_text
+from logpulse.io import EVENT_SUFFIX, EventWriter
 from logpulse.latency import LatencyBaseline, endpoints
+from logpulse.split import make_split
 from logpulse.metrics import choose_window
 from logpulse.synthetic import render, stream
 
@@ -110,3 +112,16 @@ def test_latency_baseline_is_robust_to_bimodal_endpoints():
     messages = pd.Series(['1.2.3.4 "GET /v2/54fadb412c4e40cdbaed9335e4c35a9e/servers/'
                           '544fd51c-4edc-4780-baae-ba1d80a0acfc HTTP/1.1" status: 200', "no call"])
     assert endpoints(messages).tolist() == ["GET /v2/<id>/servers/<id>", ""]
+
+
+def test_file_split_holds_out_a_share_of_events_not_of_time(tmp_path):
+    frame = pd.DataFrame({"source_file": ["normal.log"] * 100 + ["abnormal.log"],
+                          "ts": list(range(90)) + [10_000 + i for i in range(10)] + [5]})
+    frame["ts"] = pd.to_datetime(frame["ts"], unit="s")
+    frame["line_no"] = range(1, len(frame) + 1)
+    writer = EventWriter(tmp_path / f"events{EVENT_SUFFIX}")
+    writer.write(frame)
+    writer.close()
+    ranges = {"normal.log": (0.0, 10_009.0), "abnormal.log": (5.0, 5.0)}
+    split = make_split(ranges, True, Config(), tmp_path / f"events{EVENT_SUFFIX}")
+    assert split.kind == "files" and split.cutoff < 100  # time-based would be about 8,000
