@@ -6,7 +6,8 @@ import pandas as pd
 
 from logpulse import health, predict
 from logpulse.agents.explain import verify
-from logpulse.agents.ingestion import DetectionAgent, IngestionAgent, cached_summary
+from logpulse.agents.ingestion import (DetectionAgent, EnrichmentAgent, IngestionAgent,
+                                       cached_summary)
 from logpulse.config import Config
 from logpulse.parse import run_parse
 from logpulse.discover import discover, profile
@@ -82,6 +83,7 @@ def test_cache_is_invalidated_by_a_code_or_config_change(tmp_path, monkeypatch):
     write_demo(tmp_path / "raw")
     state = AnalysisState("BGL", str(tmp_path / "raw"), str(tmp_path / "p"), str(tmp_path / "r"))
     IngestionAgent().run(state)
+    EnrichmentAgent().run(state)
     DetectionAgent().run(state)
     assert cached_summary(state) is not None
     state.chunk_rows = 1234  # configuration

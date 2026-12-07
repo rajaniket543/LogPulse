@@ -17,3 +17,5 @@ python-pptx
 playwright
 # PNG downloads of charts (needs an installed Chrome)
 kaleido
+pyyaml
+joblib

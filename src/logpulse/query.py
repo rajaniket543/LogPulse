@@ -1,15 +1,9 @@
-"""Natural-language questions. Every answer is built from artifacts and cites file:line.
-
-Without an API key a keyword router picks the tool. With one, the LLM may only pick the tool
-and its argument (tool calling); the answer text is still produced by the tool.
-"""
+"""Artifact lookups used by the Advisor (advisor.py). Every answer cites file:line."""
 from __future__ import annotations
 
-import json
-import os
 import re
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 from .artifacts import load_json
 from .insights import forecast_verdict
@@ -250,29 +244,10 @@ def route_keywords(question: str) -> tuple[str, str]:
     return "overview", value
 
 
-def route_llm(question: str) -> Optional[tuple[str, str]]:
-    """Let the model choose a tool. None when there is no key or the call fails."""
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    if not key and not os.environ.get("OPENAI_API_KEY"):
-        return None
-    from .llm import _complete
-
-    try:
-        reply = _complete(
-            f"Pick one tool for the question. Tools: {', '.join(TOOLS)}. Reply with JSON "
-            '{"tool": "...", "arg": "anomaly/prediction id or VM id prefix, else empty"}.\n'
-            f"Question: {question}")
-        data = json.loads(re.search(r"\{.*\}", reply, re.DOTALL).group(0))
-        return (data["tool"], str(data.get("arg", ""))) if data["tool"] in TOOLS else None
-    except Exception:  # network, key or format problem: fall back to keywords
-        return None
-
-
-def ask(question: str, dataset: str, store: Store, use_llm: bool = False) -> dict[str, Any]:
+def ask(question: str, dataset: str, store: Store) -> dict[str, Any]:
     named = next((d for d in store.datasets() if d.lower() in question.lower()), None)
     dataset = named or dataset
-    chosen = route_llm(question) if use_llm else None
-    intent, arg = chosen or route_keywords(question)
+    intent, arg = route_keywords(question)
     result = TOOLS[intent](store, dataset, arg)
     return {**result, "intent": intent, "dataset": dataset,
-            "routed_by": "LLM tool choice" if chosen else "keyword router (offline)"}
+            "routed_by": "keyword router (offline)"}

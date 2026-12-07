@@ -22,6 +22,7 @@ reports/*/charts/*
 reports/synthetic_demo/
 reports/_*/
 models/
+data/feedback/
 .env
 .env.*
 __pycache__/

@@ -1017,9 +1017,8 @@ def predictions_section(view: Any, d: dict, datasets: list[dict]) -> None:
              y="stated risk", height=370, big=view.big, legend=True)
     figure.update_yaxes(range=[0, 1.05])
     notice = "All alarms are from held-out data."
-    if d["vm_risk"] and any(p["risk"] < 0.5 for p in items):
-        notice += (" A low stated risk comes from build time alone; it does not use the missing "
-                   "start event that raised the alarm.")
+    if d["vm_risk"]:
+        notice += " Stated risk is the share of training VMs in the same state that ran over."
     view.chart(figure, notice,
                "One point per alarm; risk as shown on its card.", "predictions.json", "alarms")
     labels = [f"{p['id']}  {p['time']}  {'✓' if p['correct'] else '✗'}"

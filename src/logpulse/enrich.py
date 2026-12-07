@@ -74,8 +74,9 @@ def dependency_edges(seen: pd.DataFrame, key: str, kind: str) -> list[dict[str, 
                                                      "shared": 0, "forward": 0})
         edge["shared"] += count
         edge["forward"] += count if edge["source"] == a else 0
-    return [{**e, "order_agreement": round(e.pop("forward") / e["shared"], 2)}
-            for e in merged.values()]
+    for edge in merged.values():
+        edge["order_agreement"] = round(edge.pop("forward") / edge["shared"], 2)
+    return list(merged.values())
 
 
 def run(processed: Path, dataset: str, chunk_rows: int = 200_000) -> dict[str, Any]:

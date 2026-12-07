@@ -12,6 +12,7 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.pipeline import make_pipeline
@@ -256,6 +257,9 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
         "test": binary_scores(y[test], baseline[test] >= threshold), "brier": None}
 
     chosen = max(models, key=lambda m: report[m.name]["validation_pr_auc"])
+    importance = permutation_importance(chosen.estimator, x[val], y[val], n_repeats=5,
+                                        random_state=seed, scoring="average_precision")
+    order_ = np.argsort(-importance.importances_mean)[:10]
     risk = chosen.risk(x)
     alarm = risk >= report[chosen.name]["threshold"]
     base_rate = float(y[test].mean())
@@ -271,6 +275,9 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
             "target": f"a labelled alert run starts within the next {horizon} windows",
             "horizon": horizon, "chosen": chosen.name, "features": len(columns),
             "alarm_budget": ALARM_BUDGET,
+            "importance_validation": [
+                {"feature": columns[i], "pr_auc_drop": float(importance.importances_mean[i])}
+                for i in order_],
             "skill": "above chance on validation and test" if beats
             else "not shown: no reliable gain over the base rate",
             "beats_chance": bool(beats), "gain_over_chance": gain,

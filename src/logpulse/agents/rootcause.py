@@ -1,4 +1,4 @@
-"""Correlation and Root Cause Agent."""
+"""Root Cause Agent."""
 from __future__ import annotations
 
 from collections import Counter
@@ -68,7 +68,7 @@ def validate_windows(components: pd.DataFrame, incidents: list[dict[str, Any]],
 
 
 class RootCauseAgent(Agent):
-    name = "Correlation and Root Cause Agent"
+    name = "Root Cause Agent"
     role = "Build the evidence graph and rank likely originating services for each incident."
     tools = {"aggregate": aggregate.aggregate, "rank": evidence_graph.rank,
              "incident_graph": evidence_graph.incident_graph, "vm_graph": evidence_graph.vm_graph}

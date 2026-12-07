@@ -17,6 +17,7 @@ class TraceStep:
     tool: str  # which function(s) it called
     outputs: dict[str, Any] = field(default_factory=dict)
     seconds: float = 0.0
+    inputs: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -60,6 +61,25 @@ class ExplanationResult:
 
 
 @dataclass
+class EnrichmentResult:
+    templates: int
+    services: int
+    dependency_edges: int
+
+
+@dataclass
+class CorrelationResult:
+    candidates: int
+    evaluation: dict[str, Any]
+
+
+@dataclass
+class RecommendationResult:
+    recommendations: int
+    rules_used: list[str]
+
+
+@dataclass
 class QueryResult:
     question: str
     intent: str
@@ -80,6 +100,9 @@ class AnalysisState:
     chunk_rows: int = 50_000
 
     ingestion: Optional[IngestionResult] = None
+    enrichment: Optional[EnrichmentResult] = None
+    correlation: Optional[CorrelationResult] = None
+    recommendation: Optional[RecommendationResult] = None
     detection: Optional[DetectionResult] = None
     rootcause: Optional[RootCauseResult] = None
     prediction: Optional[PredictionResult] = None
@@ -98,10 +121,11 @@ class AnalysisState:
         return Path(self.reports_dir) / self.dataset
 
     def log(self, agent: str, action: str, reason: str, tool: str = "",
-            outputs: Optional[dict[str, Any]] = None, started: Optional[float] = None) -> None:
+            outputs: Optional[dict[str, Any]] = None, started: Optional[float] = None,
+            inputs: Optional[list[str]] = None) -> None:
         seconds = round(time.time() - started, 2) if started else 0.0
         self.trace.append(TraceStep(len(self.trace) + 1, agent, action, reason, tool,
-                                    outputs or {}, seconds))
+                                    outputs or {}, seconds, inputs or []))
         print(f"  [{agent}] {action} ({reason})")
 
     def write_trace(self) -> None:
@@ -111,7 +135,9 @@ class AnalysisState:
                                                        encoding="utf-8")
         cell = lambda v: str(v).replace("|", "\\|").replace("\n", " ")
         lines = [f"# Agent run trace: {self.dataset}", "",
-                 "| # | agent | action | why | tool | seconds |", "|---|---|---|---|---|---|"]
+                 "| # | agent | action | why | inputs | outputs | tool | seconds |",
+                 "|---|---|---|---|---|---|---|---|"]
         lines += [f"| {s.step} | {s.agent} | {cell(s.action)} | {cell(s.reason)} | "
-                  f"{cell(s.tool)} | {s.seconds} |" for s in self.trace]
+                  f"{cell(', '.join(s.inputs))} | {cell(json.dumps(s.outputs) if s.outputs else '')} "
+                  f"| {cell(s.tool)} | {s.seconds} |" for s in self.trace]
         (self.reports / "agent_trace.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -1,0 +1,47 @@
+# Suggestions only: LogPulse never executes anything.
+version: 1
+datasets: [BGL]
+rules:
+  - id: bgl-kernel-burst
+    title: KERNEL error burst on a node
+    when: {patterns: [error_spike], component: "KERNEL"}
+    steps:
+      - Drain the affected node or midplane so no new job starts there.
+      - Check the midplane and node card diagnostics.
+      - Rerun the interrupted job elsewhere.
+    verify_first: ["Is the burst from one node or the whole midplane?"]
+    do_not_assume: ["That it is hardware: application faults also raise kernel interrupts."]
+    impact: Jobs on the affected nodes may be killed.
+    recovery: unknown
+    confidence: low
+    requires: [lines, pattern]
+  - id: bgl-lustre
+    title: Lustre file system mounts failing
+    when: {text: "(?i)lustre|mount failed"}
+    steps: [Check the Lustre servers and the I/O node mounts., Remount after the server is healthy.]
+    verify_first: ["Which I/O node is named in the line?"]
+    do_not_assume: ["That compute nodes are at fault."]
+    impact: Jobs needing that file system fail to start or hang.
+    recovery: unknown
+    confidence: medium
+    requires: [lines]
+  - id: bgl-memory-hardware
+    title: Memory or hardware faults
+    when: {text: "(?i)data TLB|data storage interrupt|machine check|parity|ddr"}
+    steps: [Drain the affected nodes., Run memory and hardware diagnostics before returning them.]
+    verify_first: ["Are the errors reported as corrected? Corrected errors are not yet a failure."]
+    do_not_assume: ["That one corrected error means a failing part."]
+    impact: Possible job loss on the affected nodes.
+    recovery: unknown
+    confidence: low
+    requires: [lines]
+  - id: bgl-control-io
+    title: Control-system I/O daemons unhealthy
+    when: {text: "(?i)ciod|ciodb|bglmaster"}
+    steps: [Check ciod and ciodb state and restart policy., Hold new jobs until they are healthy.]
+    verify_first: ["Did the daemon exit, or only report a job's own error?"]
+    do_not_assume: ["That every ciod message is a daemon fault: many describe the user's program."]
+    impact: New jobs cannot be loaded on the affected block.
+    recovery: unknown
+    confidence: low
+    requires: [lines]
