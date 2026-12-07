@@ -22,7 +22,7 @@ SPEEDS = {"1x": 1, "10x": 10, "100x": 100}
 def load(name: str) -> dict[str, Any]:
     out = {key: data.part(name, f"{key}.json") for key in
            ("services", "correlations", "predictions", "recommendations", "levels", "rootcause",
-            "stream_meta")}
+            "stream_meta", "command_center")}
     out["health"] = data.parquet(name, "health.parquet")
     out["timelines"] = data.parquet(name, "timelines.parquet")
     out["windows"] = pd.read_csv(data.PROCESSED / name / "windows.csv")
@@ -75,26 +75,16 @@ def service_map(d: dict, rows: pd.DataFrame) -> go.Figure:
     return figure
 
 
-def evidence_for(d: dict, service: str) -> list[str]:
-    """Most severe correlated lines logged by one service."""
-    table = d["timelines"]
-    if table is None or table.empty:
-        return []
-    mine = table[(table["service"] == service)].sort_values(["severity", "time"],
-                                                            ascending=[False, False])
-    return [f"{r.source_file}:{r.line_no}  {r.text}" for r in mine.head(4).itertuples()]
-
-
 def command_center(view: Any, name: str, d: dict, story_data: dict) -> None:
     predictions = (d["predictions"] or {}).get("predictions", [])
     candidates = (d["correlations"] or {}).get("candidates", [])
     row = insights.prediction(story_data["metrics"], story_data["analysis"])
     health = d["health"]
-    busy = health[health["events"] > 0].sort_values(["risk", "errors", "window"], ascending=False)
-    options = ["highest-risk moment", "end of the log"]
+    moments = d["command_center"]["moments"]
+    options = ["highest-risk moment (held-out data)", "end of the log"]
     when = view.select("Show service state at", options, "when")
-    window = int(busy.iloc[0]["window"]) if when == 0 else int(
-        health.loc[health["events"] > 0, "window"].max())
+    moment = moments["risk" if when == 0 else "end"]
+    window = moment["window"]
     rows = service_rows(d, window)
     high = sum(p["level"] == "High" for p in predictions)
     view.metrics([
@@ -119,7 +109,10 @@ def command_center(view: Any, name: str, d: dict, story_data: dict) -> None:
     if names:
         default = names.index(clicked[0]) if clicked and clicked[0] in names else 0
         service = names[view.select("Service evidence", names, f"service-{default}", default)]
-        view.code("\n".join(evidence_for(d, service)) or "No correlated lines for this service.")
+        view.note(f"Most severe lines in the {d['command_center']['windows_before']} windows "
+                  "up to this moment.")
+        view.code("\n".join(moment["lines"].get(service, []))
+                  or "This service logged nothing in those windows.")
     view.table(rows[["component", "level", "health", "risk", "events", "errors"]].rename(
         columns={"component": "service"}), key="health")
 
@@ -239,8 +232,7 @@ def incident_view(view: Any, name: str, d: dict, story_data: dict) -> None:
     if not predictions:
         view.text("This dataset has no predicted risks to open.")
         return
-    ordered = sorted(predictions, key=lambda p: (ORDER[p["level"]], not p.get("labelled", False),
-                                                 -(p["probability"] or 0), p["time"]))
+    ordered = advisor.ranked(predictions)
     labels = [f"{p['id']}  {badge(p['level'])}  {p['time']}  {p['headline'][:60]}" for p in ordered]
     p = ordered[view.select("Incident", labels, "incident")]
     odds = "no probability" if p["probability"] is None else f"{p['probability']:.0%}"
@@ -303,7 +295,7 @@ def incident_view(view: Any, name: str, d: dict, story_data: dict) -> None:
              if r["prediction"] == p["id"]]
     for r in cards:
         view.text(f"#### {r['title']}  ·  confidence {r['confidence']}")
-        view.text("\n".join(f"- {i}. {s}" for i, s in enumerate(r["steps"], 1)))
+        view.text("\n".join(f"{i}. {s}" for i, s in enumerate(r["steps"], 1)))
         view.text(f"**Why it fired:** {'; '.join(r['why_fired'])}\n\n**Impact:** {r['impact']}\n\n"
                   f"**Recovery time:** {r['recovery_time']}\n\n**Verify first:** "
                   f"{' '.join(r['verify_first'])}\n\n**Do not assume:** {' '.join(r['do_not_assume'])}")

@@ -186,3 +186,31 @@ def test_the_graph_answers_a_question_after_analysing(built):
                                        str(built / "reports"), question="What should I do?"))
     assert state.query.answer
     assert any(s.agent == "Advisor Agent" for s in state.trace)
+
+
+def test_command_center_moment_is_held_out_and_its_lines_are_recent(tmp_path):
+    from logpulse import exports
+
+    starts = pd.date_range("2026-01-01", periods=20, freq="h")
+    pd.DataFrame({"start": starts, "volume": 1, "fit_events": [1] * 10 + [0] * 10}).to_csv(
+        tmp_path / "windows.csv", index=False)
+    # the riskiest window of all (3) is in training and must not be chosen
+    pd.DataFrame({"window": [3, 12, 19], "component": "api", "events": 1, "errors": 0,
+                  "health": 100, "risk": [0.99, 0.5, 0.1], "risk_kind": "x"}).to_parquet(
+        tmp_path / "health.parquet", index=False)
+    pd.DataFrame({"ts": [starts[2], starts[12]], "level": ["FATAL", "INFO"], "component": "api",
+                  "source_file": "a.log", "line_no": [1, 2], "message": ["old", "recent"]}
+                 ).to_parquet(tmp_path / "events.parquet", index=False)
+    exports.command_moments({"grid": {"width": 3600}, "split": {"kind": "time"}}, tmp_path)
+    risk = json.loads((tmp_path / "command_center.json").read_text())["moments"]["risk"]
+    assert risk["window"] == 12
+    assert [line for lines in risk["lines"].values() for line in lines] == ["a.log:2  INFO recent"]
+
+
+def test_top_risk_ignores_ground_truth():
+    base = {"level": "High", "probability": 0.5, "time": "2026-01-01"}
+    items = [{**base, "id": "P1", "labelled": True},
+             {**base, "id": "P2", "probability": 0.6, "labelled": False},
+             {**base, "id": "P3", "level": "Medium", "probability": 0.9}]
+    assert [p["id"] for p in advisor.ranked(items)] == ["P2", "P1", "P3"]
+    assert advisor.top_prediction(items)["id"] == "P2"

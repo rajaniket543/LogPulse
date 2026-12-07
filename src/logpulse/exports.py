@@ -8,8 +8,10 @@ import numpy as np
 import pandas as pd
 
 from . import advisor, evidence_graph, lifecycle, reflag
+from .aggregate import service_of
 from .artifacts import events_path, load_json, load_windows, save_json, summary_of
 from .config import Config
+from .enrich import SEVERITY
 from .evaluate_labeled import Z_GRID, split_masks
 from .io import epoch_seconds, iter_events
 from .latency import endpoints
@@ -157,6 +159,59 @@ def stream_slice(summary: dict[str, Any], processed: Path) -> None:
         "known_templates": known, "next_template": int(templates["template_id"].max()) + 1})
 
 
+def held_out_from(summary: dict[str, Any], processed: Path) -> pd.Timestamp:
+    """Start of the data nothing was learned or tuned on: the prediction test split if there
+    is one, otherwise the first window outside detector training."""
+    windows = load_windows(processed)
+    starts = pd.to_datetime(windows["start"])
+    path = processed / "risk_windows.parquet"
+    if path.is_file():
+        risk = pd.read_parquet(path, columns=["start", "split"])
+        test = pd.to_datetime(risk.loc[risk["split"] == "test", "start"])
+        if len(test):
+            return test.min()
+    held = (windows["fit_events"] == 0) & (windows["volume"] > 0)
+    if summary["split"]["kind"] == "all" or not held.any():
+        held = windows["volume"] > 0
+    return starts[held].min()
+
+
+def command_moments(summary: dict[str, Any], processed: Path) -> None:
+    """The two moments the Command Center shows, with each service's lines leading up to them."""
+    health = pd.read_parquet(processed / "health.parquet")
+    starts = pd.to_datetime(load_windows(processed)["start"])
+    width = pd.Timedelta(seconds=summary["grid"]["width"])
+    boundary = held_out_from(summary, processed)
+    seen = health[health["events"] > 0]
+    usable = seen[seen["window"].map(starts) >= boundary]
+    usable = seen if usable.empty else usable
+    chosen = {"risk": int(usable.sort_values(["risk", "errors", "window"],
+                                             ascending=False)["window"].iloc[0]),
+              "end": int(seen["window"].max())}
+    spans = {k: (starts[w] - 5 * width, starts[w] + width) for k, w in chosen.items()}
+    parts: dict[str, list[pd.DataFrame]] = {k: [] for k in spans}
+    columns = ["ts", "level", "component", "source_file", "line_no", "message"]
+    for chunk in iter_events(events_path(processed), columns, 200_000):
+        for key, (first, end) in spans.items():
+            near = chunk[(chunk["ts"] >= first) & (chunk["ts"] < end)]
+            if len(near):
+                parts[key].append(near)
+    moments = {}
+    for key, window in chosen.items():
+        lines: dict[str, list[str]] = {}
+        if parts[key]:
+            near = pd.concat(parts[key])
+            near = near.assign(service=near["component"].fillna("(none)").map(service_of),
+                               severity=near["level"].map(SEVERITY).fillna(1))
+            near = near.sort_values(["severity", "ts"], ascending=False)
+            for service, group in near.groupby("service", sort=False):
+                lines[service] = [f"{r.source_file}:{r.line_no}  {r.level} {str(r.message)[:200]}"
+                                  for r in group.head(4).itertuples()]
+        moments[key] = {"window": window, "start": str(starts[window]), "lines": lines}
+    save_json(processed / "command_center.json",
+              {"held_out_from": str(boundary), "windows_before": 6, "moments": moments})
+
+
 def run(reports_dir: str, processed_dir: str, dataset: str) -> None:
     processed = Path(processed_dir) / dataset
     summary = summary_of(Path(reports_dir) / dataset)
@@ -166,3 +221,4 @@ def run(reports_dir: str, processed_dir: str, dataset: str) -> None:
     data_quality(processed)
     query_check(reports_dir, processed_dir, dataset)
     stream_slice(summary, processed)
+    command_moments(summary, processed)

@@ -53,14 +53,19 @@ def cite(artifact: str, ref: str, text: str = "") -> dict:
     return {"artifact": artifact, "ref": ref, "text": text[:220]}
 
 
+def ranked(items: list[dict]) -> list[dict]:
+    """Highest level, then probability, then latest. Never looks at labels or outcomes."""
+    return sorted(items, key=lambda p: (LEVEL_ORDER[p["level"]], p["probability"] or 0, p["time"]),
+                  reverse=True)
+
+
 def top_prediction(items: list[dict], wanted: str = "") -> Optional[dict]:
-    """The one asked for, else the highest level, then probability, then the latest."""
+    """The one asked for, else the first of ranked()."""
     if wanted:
         for p in items:
             if p["id"].lower() == wanted.lower() or p.get("instance", "").startswith(wanted):
                 return p
-    return max(items, key=lambda p: (LEVEL_ORDER[p["level"]], p.get("labelled", False),
-                                     p["probability"] or 0, p["time"]), default=None)
+    return next(iter(ranked(items)), None)
 
 
 # ---------------------------------------------------------------- tools
@@ -145,7 +150,7 @@ def get_recommendations(store: Store, name: str, arg: str = "") -> Result:
     for r in found[:2]:
         facts.append(f"For {p['id']}, {r['title']} (confidence {r['confidence']}; fired because "
                      f"{'; '.join(r['why_fired'])}):")
-        facts += [f"{i}. {step}" for i, step in enumerate(r["steps"], 1)]
+        facts += [f"{i}. {step}" for i, step in enumerate(r["steps"], 1)] + [""]  # end the list
         facts.append(f"Impact: {r['impact']} Recovery time: {r['recovery_time']}.")
         facts.append(f"Verify first: {' '.join(r['verify_first'])}")
         facts.append(f"Do not assume: {' '.join(r['do_not_assume'])}")
