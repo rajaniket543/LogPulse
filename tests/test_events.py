@@ -98,7 +98,7 @@ def test_selfcheck_retries_with_a_better_parser(tmp_path):
     state = run_dataset("Mystery", cfg)
     assert any(t["decision"] == "accept parser 'generic'" for t in state.trace)
     assert state.parse["timestamp_rate"] > 0.99
-    assert (tmp_path / "reports" / "Mystery" / "agent_trace.md").is_file()
+    assert (tmp_path / "reports" / "Mystery" / "pipeline_trace.md").is_file()
 
 
 def test_latency_baseline_is_robust_to_bimodal_endpoints():

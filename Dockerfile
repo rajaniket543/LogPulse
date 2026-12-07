@@ -1,6 +1,6 @@
 # Dashboard only: serves the demo bundle, needs no raw logs and no network at run time.
 # Build the bundle first: make demo-bundle
-FROM python:3.12-slim
+FROM python:3.14-slim
 WORKDIR /srv
 COPY requirements-demo.txt .
 RUN pip install --no-cache-dir -r requirements-demo.txt

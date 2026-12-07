@@ -72,8 +72,11 @@ class PredictionAgent(Agent):
         fc = forecast.run(windows["errors"])
         save_json(state.processed / "forecast.json", fc)
         method = fc["methods"][fc["chosen"]]
-        ttf = method["time_to_failure"]
-        self.log(state, f"forecast with {fc['chosen']}: test MAE {method['test_mae']:.3f}; "
+        trend = min((m for m in fc["methods"] if "baseline" not in m),
+                    key=lambda m: fc["methods"][m]["validation_mae"])
+        ttf = fc["methods"][trend]["time_to_failure"]
+        self.log(state, f"forecast: lowest error is {fc['chosen']} (test MAE "
+                        f"{method['test_mae']:.3f}); best trend method {trend} got "
                         f"{ttf['correct_within_tolerance']} of {ttf['estimates']} time-to-threshold "
                         f"estimates right within {ttf['tolerance_windows']} windows",
                  "method chosen on validation MAE, scored by rolling-origin backtest",

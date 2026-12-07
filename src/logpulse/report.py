@@ -91,11 +91,11 @@ def _evidence_block(item: dict[str, Any]) -> list[str]:
 
 def write_trace(folder: Path, dataset: str, trace: list[dict[str, str]]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    lines = [f"# Agent trace: {dataset}", ""]
+    lines = [f"# Day 1 pipeline trace: {dataset}", ""]
     lines += table(["#", "step", "decision", "reason"],
                    [[i, t["step"], t["decision"], t["reason"]] for i, t in enumerate(trace, 1)])
-    (folder / "agent_trace.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (folder / "agent_trace.json").write_text(json.dumps(trace, indent=1), encoding="utf-8")
+    (folder / "pipeline_trace.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "pipeline_trace.json").write_text(json.dumps(trace, indent=1), encoding="utf-8")
 
 
 def result_rows(ev: dict[str, Any]) -> list[list[str]]:
