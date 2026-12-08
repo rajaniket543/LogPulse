@@ -106,6 +106,12 @@ def run(errors: pd.Series, horizon: int = HORIZON) -> dict[str, Any]:
     # 80% interval from validation residuals, per step ahead
     residuals = actuals(series, validation, horizon) - cache[chosen][0]
     low, high = np.quantile(residuals, [0.1, 0.9], axis=0)
+    by_method = {}
+    for name, (val, pred) in cache.items():
+        spread = np.quantile(actuals(series, validation, horizon) - val, [0.1, 0.9], axis=0)
+        by_method[name] = {"forecast": np.round(pred, 3).tolist(),
+                           "interval_low": np.round(spread[0], 3).tolist(),
+                           "interval_high": np.round(spread[1], 3).tolist()}
     predicted = cache[chosen][1]
     inside = actuals(series, test, horizon)
     coverage = float(np.mean((inside >= predicted + low) & (inside <= predicted + high)))
@@ -126,4 +132,4 @@ def run(errors: pd.Series, horizon: int = HORIZON) -> dict[str, Any]:
             "interval_low": [round(float(v), 3) for v in low],
             "interval_high": [round(float(v), 3) for v in high],
             "test_origins": int(len(test)), "series": [round(float(v), 3) for v in series],
-            "rows": rows}
+            "rows": rows, "by_method": by_method}

@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,9 +17,12 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "src"))
 
 import charts_ui as ui  # noqa: E402
+import day2  # noqa: E402
+import story  # noqa: E402
 import day1_viewer as day1  # noqa: E402
 import viewer_data as data  # noqa: E402
-from logpulse import health, query  # noqa: E402
+from story_view import StreamlitView  # noqa: E402
+from logpulse import health, insights  # noqa: E402
 
 load = st.cache_data(data.part)
 load_report = st.cache_data(data.report_part)
@@ -38,26 +42,12 @@ def last_active(table: pd.DataFrame) -> int:
 
 
 def skill_banner(name: str) -> None:
-    metrics = load(name, "prediction.json")
-    if metrics and metrics["skill"].startswith("none"):
-        chosen = metrics["models"][metrics["chosen"]]
-        st.warning(f"Prediction on {name} has **no demonstrated skill**: test PR-AUC "
-                   f"{chosen['test_pr_auc']:.3f} against {metrics['base_rate_test']:.3f} for chance. "
-                   "Risk values are shown for transparency, not for action.")
-
-
-def prediction_card(item: dict, note: str) -> None:
-    st.markdown(f"#### {item['id']}: {item['headline']}")
-    st.caption(f"Raised {item['time']} | horizon {item['horizon']} | {item['reliability']}")
-    left, right = st.columns(2)
-    left.markdown("**Why**\n" + "\n".join(f"- {w['text']}" for w in item["why"])
-                  if item["why"] else "**Why**\n- no single feature stands out")
-    right.markdown("**What next** (suggestions)\n" + "\n".join(f"- {a}" for a in item["actions"]))
-    right.caption(note)
-    st.markdown("**Path:** " + " → ".join(f"`{p}`" for p in item["graph_path"]))
-    st.code("\n".join(f"{e['ref']}  {e['text']}" for e in item["evidence"]) or "(no lines)",
-            language=None, wrap_lines=True)
-    st.markdown(f"**Outcome, known afterwards:** {item['outcome']}")
+    analysis = load_report(name, "analysis.json")
+    if analysis and analysis.get("prediction"):
+        row = insights.prediction(load_report(name, "metrics.json"), analysis)
+        if row["rating"] == "Weak":
+            st.warning(f"**Caution.** Prediction on {name}: {row['reason']}. Risk values are shown "
+                       "for transparency, not for action.")
 
 
 def overview(name: str, s: dict) -> None:
@@ -161,211 +151,100 @@ def replay(name: str, s: dict) -> None:
     st.fragment(run_every=1.0 if playing else None)(frame)()
 
 
-def predictions_page(name: str, s: dict) -> None:
-    payload = load(name, "predictions.json")
-    if payload is None:
-        st.info("Run the analysis first.")
+EXTRA = {"Overview": overview, "Replay": replay, "Day 1 Details": day1.render}
+LIVE = ["Command Center", "Incident View", "Advisor"]
+NAMES = [title for title, _ in story.SECTIONS]
+PAGES = LIVE + NAMES + list(EXTRA)
+ALIASES = {"Predictions": "Predictions and Explanations", "Agent Trace": "Agent Trace and Limits",
+           "Ask": "Advisor"}
+
+
+@st.cache_data(show_spinner="Loading artifacts...")
+def load_story(name: str, stamp: str) -> dict:
+    return story.load(name)
+
+
+def stamp(name: str) -> str:
+    """Changes when the data folder changes or a dataset is analysed again."""
+    path = data.REPORTS / name / "analysis.json"
+    return f"{path}:{path.stat().st_mtime_ns if path.is_file() else 0}"
+
+
+def go_to(page: str) -> None:
+    st.session_state["page"] = page
+
+
+def stepper(page: str, where: str) -> None:
+    index = NAMES.index(page)
+    left, middle, right = st.columns([1, 4, 1])
+    if index > 0:
+        left.button("← Back", key=f"back-{where}", on_click=go_to, args=(NAMES[index - 1],),
+                    help=NAMES[index - 1])
+    middle.progress((index + 1) / len(NAMES), text=f"Step {index + 1} of {len(NAMES)}: {page}")
+    if index + 1 < len(NAMES):
+        right.button("Next →", key=f"next-{where}", on_click=go_to, args=(NAMES[index + 1],),
+                     type="primary", help=NAMES[index + 1])
+
+
+def export_button(name: str) -> None:
+    if st.button("Export summary", key="export"):
+        command = [sys.executable, str(HERE / "build_static.py"), "--summary", name]
+        done = subprocess.run(command, capture_output=True, text=True)
+        if done.returncode:
+            st.error(done.stderr[-800:])
+        else:
+            st.session_state["exported"] = done.stdout.split()
+    for written in st.session_state.get("exported", []):
+        path = Path(written)
+        if path.is_file():
+            st.download_button(f"Download {path.name}", path.read_bytes(), file_name=path.name,
+                               key=f"dl-{path.name}", on_click="ignore")
+
+
+def live_page(name: str, page: str, presenter: bool) -> None:
+    """Command Center, Incident View and Advisor, with their own three-step path."""
+    index = LIVE.index(page)
+    left, middle, right = st.columns([1, 4, 1])
+    if index:
+        left.button("← Back", key="live-back", on_click=go_to, args=(LIVE[index - 1],))
+    middle.progress((index + 1) / len(LIVE),
+                    text="Logs in → correlate → predict → recommend → ask. Step "
+                         f"{index + 1} of {len(LIVE)}: {page}")
+    next_page = LIVE[index + 1] if index + 1 < len(LIVE) else NAMES[0]
+    right.button("Next →", key="live-next", on_click=go_to, args=(next_page,), type="primary",
+                 help=next_page)
+    facts = load_story(name, stamp(name))
+    if not story.ready(facts):
+        st.info("Run `python -m logpulse analyze --dataset all` first.")
         return
-    skill_banner(name)
-    metrics = load(name, "prediction.json")
-    if metrics:
-        st.markdown(f"**Target:** {metrics['target']} (1 window = {s['grid']['window']}). "
-                    f"Chosen on validation: {metrics['chosen']}.")
-        rows = {n: {**v["test"], "pr_auc": v["test_pr_auc"]} for n, v in metrics["models"].items()}
-        rows.update(metrics["baselines"])
-        st.dataframe(pd.DataFrame(rows).T[["pr_auc", "precision", "recall", "f1",
-                                           "false_alarm_rate"]].astype(float).round(3),
-                     width="stretch")
-        lead = metrics["lead_time"]
-        st.write(f"Alert runs warned: {lead['warned']} of {lead['alert_runs']} (scattered random "
-                 f"alarms at the same rate would warn about {lead['expected_warned_if_random']:g}).")
-    vm = load(name, "vm_risk.json")
-    if vm:
-        st.warning("Only 4 VMs are labelled, and the timing pattern was noticed by looking at "
-                   "them: a promising signal, not an accuracy claim.")
-        st.dataframe(pd.DataFrame({"predicting a build over the limit": vm["predicting_slow_build"],
-                                   "against the listed VMs": vm["against_labels"]}).T,
-                     width="stretch")
-        st.write(f"{vm['held_out_vms']} held-out VMs; median warning "
-                 f"{vm['median_lead_s']:.1f} s before the build finished.")
-    items = payload["predictions"]
-    st.subheader(f"{len(items)} predictions, each with why and what next")
-    if items:
-        labels = [f"{p['id']}  {p['time']}  {'✓' if p['correct'] else '✗'}"
-                  + ("  LISTED" if p.get("labelled") else "") for p in items]
-        listed = next((i for i, p in enumerate(items) if p.get("labelled")), len(items) - 1)
-        choice = st.selectbox("Prediction (✓ it happened, ✗ false alarm)", range(len(items)),
-                              index=listed, format_func=lambda i, n=labels: n[i], key=f"{name}-pred")
-        prediction_card(items[choice], payload["actions_note"])
-    risk = load_parquet(name, "risk_windows.parquet")
-    if risk is not None:
-        st.subheader("Risk over the held-out period")
-        test = risk[risk["split"] == "test"].reset_index(drop=True)
-        view = ui.downsample(test.assign(outcome=test["outcome"].astype(float),
-                                         alarm=test["alarm"].astype(float)),
-                             ["risk", "outcome", "alarm"])
-        st.plotly_chart(ui.lines(view["start"], {
-            "calibrated risk": (view["risk"], ui.BLUE, "solid"),
-            "alarm": (view["alarm"] * 0.5, ui.ORANGE, "dot"),
-            "alert started within horizon": (view["outcome"], ui.GREY, "dot")}), width="stretch")
-    forecast_section(name, s)
-
-
-def forecast_section(name: str, s: dict) -> None:
-    fc = load(name, "forecast.json")
-    if not fc:
-        return
-    st.subheader("Trend forecast and time to threshold")
-    st.warning("The forecast does not work well on this data; it is shown with its error.")
-    rows = {n: {"validation MAE": v["validation_mae"], "test MAE": v["test_mae"],
-                "estimates": v["time_to_failure"]["estimates"],
-                "right within 2 windows": v["time_to_failure"]["correct_within_tolerance"],
-                "real crossings": v["time_to_failure"]["real_crossings"]}
-            for n, v in fc["methods"].items()}
-    st.dataframe(pd.DataFrame(rows).T.round(3), width="stretch")
-    origins = [r["window"] for r in fc["rows"]]
-    busiest = max(range(len(origins)), key=lambda i: fc["rows"][i]["indicator"])
-    choice = st.slider("Forecast origin (test windows)", 0, len(origins) - 1, busiest,
-                       key=f"{name}-origin")
-    row, origin = fc["rows"][choice], origins[choice]
-    starts = load_windows(name)["start"].reset_index(drop=True)
-    first, last = max(0, origin - 48), min(len(starts) - 1, origin + fc["horizon"])
-    x = starts.iloc[first:last + 1]
-    ahead = [None] * (origin - first + 1)
-    low = [max(0.0, v + d) for v, d in zip(row["forecast"], fc["interval_low"])]
-    high = [v + d for v, d in zip(row["forecast"], fc["interval_high"])]
-    st.plotly_chart(ui.lines(x, {
-        "actual": (fc["series"][first:last + 1], ui.BLUE, "solid"),
-        "forecast": (ahead + row["forecast"], ui.ORANGE, "solid"),
-        "80% interval, low": (ahead + low, ui.ORANGE, "dot"),
-        "80% interval, high": (ahead + high, ui.ORANGE, "dot"),
-        "threshold": ([fc["threshold"]] * len(x), ui.VERMILLION, "dash")}), width="stretch")
-    eta = row["eta"]
-    st.write("Already above the threshold." if eta == 0 else
-             "No crossing forecast within the horizon." if eta is None else
-             f"Forecast crossing in {eta} window(s) of {s['grid']['window']}.")
-    st.caption(f"Indicator: {fc['indicator']}. Method: {fc['chosen']}. Interval coverage on test: "
-               f"{fc['interval_80_coverage']:.0%}.")
-
-
-def root_cause(name: str, s: dict) -> None:
-    payload = load(name, "rootcause.json")
-    if payload is None:
-        st.info("Run the analysis first.")
-        return
-    validation = payload["validation"]
-    if "windows" in validation:
-        v = validation["windows"]
-        st.info(f"Check against alert labels, {v['with_alerts']} incidents that contain alerts: "
-                f"top-ranked component correct {v['top1']}, top two {v['top2']}. Baselines: most "
-                f"errors {v['most_errors_baseline']}, always {v['majority_component']} "
-                f"{v['majority_baseline']}.")
-    if "vms" in validation:
-        v = validation["vms"]
-        st.info(f"Slowest step for the {v['listed_vms']} listed VMs: "
-                f"{', '.join(f'{k} ({n})' for k, n in v['slowest_step_counts'].items())}. "
-                f"This is {v['note']}.")
-    items = payload["vm_incidents"] + [i for i in payload["incidents"] if "graph" in i]
-    if not items:
-        st.info("No incidents to explain.")
-        return
-    labels = [f"{i['id']}  {i['time']}  {i['title']}" + ("  LISTED" if i.get("labelled") else "")
-              for i in items]
-    choice = st.selectbox("Incident", range(len(items)), format_func=lambda i, n=labels: n[i],
-                          key=f"{name}-incident")
-    item = items[choice]
-    st.caption(f"Only evidence from the {payload['lookback_windows']} windows ending at the "
-               "incident's start is used." if item["kind"] != "slow VM" else
-               "Lifecycle steps of this VM against normal VMs.")
-    if item["ranking"]:
-        columns = (["step", "component", "seconds", "median", "limit", "why"]
-                   if item["kind"] == "slow VM" else ["component", "score", "count", "metric", "why"])
-        st.dataframe(pd.DataFrame(item["ranking"])[columns], width="stretch", hide_index=True)
-    graph = item["graph"]
-    event = st.plotly_chart(ui.network(graph), width="stretch", on_select="rerun",
-                            selection_mode="points", key=f"{name}-graph-{item['id']}")
-    nodes = {n["id"]: n for n in graph["nodes"]}
-    clicked = [p.get("customdata") for p in (event or {}).get("selection", {}).get("points", [])]
-    with_evidence = [n["id"] for n in graph["nodes"] if n["evidence"]]
-    if not with_evidence:
-        st.info("No log lines attached to this graph.")
-        return
-    first = clicked[0] if clicked and clicked[0] in with_evidence else with_evidence[0]
-    selected = st.selectbox("Node (click one in the graph or pick here)", with_evidence,
-                            index=with_evidence.index(first),
-                            format_func=lambda i: nodes[i]["label"],
-                            key=f"{name}-node-{item['id']}-{first}")
-    st.code("\n".join(f"{e['ref']}  {e['text']}" for e in nodes[selected]["evidence"]),
-            language=None, wrap_lines=True)
-    with st.expander("Edges"):
-        st.dataframe(pd.DataFrame([{"from": nodes[e["source"]]["label"], "relation": e["relation"],
-                                    "to": nodes[e["target"]]["label"], "confidence": e["confidence"],
-                                    "lines": ", ".join(e["evidence"])} for e in graph["edges"]]),
-                     width="stretch", hide_index=True)
-
-
-EXAMPLES = ["What's with your logs?", "Top errors", "Which service is at risk?",
-            "Why was A1 flagged?", "What happens next?", "Show evidence for A1",
-            "Compare datasets"]
-
-
-def ask_page(name: str, s: dict) -> None:
-    st.caption("Offline keyword router; every answer is built from analysis artifacts.")
-    key = f"{name}-chat"
-    history = st.session_state.setdefault(key, [])
-    examples = [e for e in EXAMPLES]
-    if s.get("lifecycle"):
-        first = s["lifecycle"]["flagged"][0]["instance"][:8]
-        examples = [e.replace("A1", first if "Why" in e else "S1") for e in examples]
-    cols = st.columns(4)
-    asked = None
-    for i, example in enumerate(examples):
-        if cols[i % 4].button(example, key=f"{name}-ex{i}"):
-            asked = example
-    asked = st.chat_input("Ask about the logs") or asked
-    if asked:
-        store = query.Store(data.REPORTS, data.PROCESSED)
-        history.append((asked, query.ask(asked, name, store)))
-    for question, answer in history[-6:]:
-        st.chat_message("user").write(question)
-        with st.chat_message("assistant"):
-            st.markdown(answer["answer"])
-            st.caption(f"{answer['dataset']} | intent: {answer['intent']} | {answer['routed_by']} "
-                       f"| cites {len(answer['citations'])} line(s)")
-
-
-DIAGRAM = """digraph {
-  rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#e8f1f8", fontsize=11];
-  S [label="Supervisor", fillcolor="#fbe9c4"];
-  I [label="Ingestion and\\nParsing"]; D [label="Anomaly\\nDetection"];
-  R [label="Correlation and\\nRoot Cause"]; P [label="Failure\\nPrediction"];
-  E [label="Recommendation\\nand Explanation"]; Q [label="Query"];
-  I -> D -> R -> P -> E -> Q;
-  S -> I [style=dashed]; S -> D [style=dashed]; S -> R [style=dashed];
-  S -> P [style=dashed]; S -> E [style=dashed]; S -> Q [style=dashed];
-}"""
-
-
-def trace_page(name: str, s: dict) -> None:
-    steps = load_report(name, "agent_trace.json")
-    if not steps or "agent" not in steps[0]:
+    d = day2.load(name)
+    if d["services"] is None:
         st.info(f"Run `python -m logpulse analyze --dataset {name}` first.")
         return
-    st.graphviz_chart(DIAGRAM, width="stretch")
-    count = st.slider("Replay up to step", 1, len(steps), len(steps), key=f"{name}-step")
-    current = steps[count - 1]
-    st.markdown(f"### Step {current['step']}: {current['agent']}")
-    st.write(f"**Did:** {current['action']}")
-    st.write(f"**Why:** {current['reason']}")
-    if current["tool"]:
-        st.write(f"**Tool:** `{current['tool']}`")
-    st.dataframe(pd.DataFrame(steps[:count])[["step", "agent", "action", "reason", "seconds"]],
-                 width="stretch", hide_index=True)
+    view = StreamlitView(f"{name}-live{index}", presenter)
+    if page == "Command Center":
+        day2.live_replay(name, d, f"{name}-replay")
+        day2.command_center(view, name, d, facts)
+    elif page == "Incident View":
+        day2.incident_view(view, name, d, facts)
+    else:
+        day2.advisor_chat(name, view)
 
 
-VIEWS = {"Overview": overview, "Replay": replay, "Predictions": predictions_page,
-         "Root Cause": root_cause, "Ask": ask_page, "Agent Trace": trace_page,
-         "Day 1 Details": day1.render}
+def story_page(name: str, page: str, names: list[str], presenter: bool) -> None:
+    datasets = [load_story(n, stamp(n)) for n in names]
+    if not all(story.ready(d) for d in datasets):
+        st.info("Run `python -m logpulse analyze --dataset all` first.")
+        return
+    current = datasets[names.index(name)]
+    stepper(page, "top")
+    if page == "Summary":
+        export_button(name)
+    if page == "Evaluation":
+        day2.evaluation_extra(StreamlitView(f"{name}-day2", presenter), current, datasets)
+    dict(story.SECTIONS)[page](StreamlitView(f"{name}-{NAMES.index(page)}", presenter), current,
+                               datasets)
+    stepper(page, "bottom")
 
 
 def main() -> None:
@@ -376,17 +255,27 @@ def main() -> None:
         return
     wanted = st.query_params.get("dataset")
     page_wanted = st.query_params.get("page")
+    page_wanted = ALIASES.get(page_wanted, page_wanted)
+    st.session_state.setdefault("page", page_wanted if page_wanted in PAGES else PAGES[0])
     name = st.sidebar.selectbox("Dataset", names,
                                 index=names.index(wanted) if wanted in names else 0)
-    page = st.sidebar.radio("Page", PAGES,
-                            index=PAGES.index(page_wanted) if page_wanted in PAGES else 0)
-    if st.sidebar.toggle("Presenter mode (large text)",
-                         value=st.query_params.get("presenter") == "1"):
+    page = st.sidebar.radio("Section", PAGES, key="page", format_func=lambda p: (
+        f"{NAMES.index(p) + 1}. {p}" if p in NAMES else p if p in LIVE else f"More: {p}"))
+    presenter = st.sidebar.toggle("Presenter mode (large text)",
+                                  value=st.query_params.get("presenter") == "1")
+    if presenter:
         st.html("<style>html{font-size:20px} .stCode code{font-size:.85rem}</style>")
+    st.sidebar.caption("Charts: orange = flagged or predicted, blue = ground truth, grey = normal "
+                       "or baseline, shaded = held-out data.")
     st.sidebar.caption("Read-only. Signals come from log text; CPU and memory are not measured. "
                        "Light/dark: menu (top right) → Settings.")
     st.title(f"LogPulse · {name} · {page}")
-    VIEWS[page](name, load_summary(name))
+    if page in EXTRA:
+        EXTRA[page](name, load_summary(name))
+    elif page in LIVE:
+        live_page(name, page, presenter)
+    else:
+        story_page(name, page, names, presenter)
 
 
 if __name__ == "__main__":

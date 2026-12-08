@@ -1,0 +1,42 @@
+# Suggestions only: LogPulse never executes anything.
+version: 1
+datasets: [OpenStack]
+rules:
+  - id: os-build-stalled-spawn
+    title: VM build stalled at spawn
+    when: {patterns: [stalled_lifecycle], text: "Attempting claim|Creating image"}
+    steps:
+      - Check the compute node's hypervisor log for the spawn of this instance.
+      - Check the image backend and image cache (download or conversion still running?).
+      - Restart nova-compute only if the spawn is confirmed stuck.
+      - Reschedule or rebuild the instance.
+    verify_first: ["Does 'VM Started' appear later? A late start is slow, not failed."]
+    do_not_assume: ["That nova-compute is the cause: the logs only show where time was lost."]
+    impact: The instance is delayed or never becomes active for its user.
+    recovery: vm_build
+    confidence: medium
+    requires: [lines, pattern]
+  - id: os-image-cache
+    title: Image cache verification failing
+    when: {text: "image_cache|InvalidDiskInfo|base file|qemu-img"}
+    steps:
+      - Verify the cached base image and its disk.info file on the compute node.
+      - Remove the broken cache entry so it is fetched again.
+    verify_first: ["Is the instance named in the error still in use?"]
+    do_not_assume: ["That running instances are affected: the failing task is periodic cleanup."]
+    impact: Stale or broken cache entries; later builds from that image may fail.
+    recovery: unknown
+    confidence: medium
+    requires: [lines]
+  - id: os-identity
+    title: Token validation against the identity service fails
+    when: {text: "auth_token|validating token|Identity"}
+    steps:
+      - Check the identity service health and its load balancer.
+      - Check clock skew and service credentials.
+    verify_first: ["Is it one request or many? A single 503 can be transient."]
+    do_not_assume: ["That nova-api is broken: it is reporting an upstream failure."]
+    impact: API requests are rejected while validation fails.
+    recovery: unknown
+    confidence: medium
+    requires: [lines]

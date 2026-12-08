@@ -30,7 +30,9 @@ def build(m: re.Match, ctx: ParseContext) -> Record:
     return Record(msg, ts, level=norm_level(level), component=component, pid=int(pid),
                   entity_id=entity, latency_ms=float(lat.group(1)) * 1000 if lat else None,
                   error_code=status.group(1) if status and status.group(1) >= "400" else None,
-                  resource=resource)
+                  resource=resource,
+                  request_id=req.group(0) if (req := REQ_RE.search(context or "")) else None,
+                  bare=context is None)
 
 
 FORMAT = LogFormat(

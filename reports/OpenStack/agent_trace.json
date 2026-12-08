@@ -6,155 +6,392 @@
   "reason": "orchestrated with LangGraph",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
   "step": 2,
   "agent": "Supervisor",
-  "action": "route to Log Ingestion and Parsing Agent",
+  "action": "route to Log Ingestion Agent",
   "reason": "no ingestion result yet",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
   "step": 3,
-  "agent": "Log Ingestion and Parsing Agent",
-  "action": "reused 207,820 of 207,820 lines into 56 templates",
-  "reason": "cached artifacts cover every line and match the input files",
-  "tool": "day1.discover, day1.profile, day1.plan, day1.parse, day1.selfcheck, day1.split, day1.templates",
+  "agent": "Log Ingestion Agent",
+  "action": "parser 'openstack' for 3 file(s)",
+  "reason": "content match 1.00 on the first 2,000 lines, verified parser",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 4,
+  "agent": "Log Ingestion Agent",
+  "action": "window 60 s",
+  "reason": "dataset default, fixed before evaluation",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 5,
+  "agent": "Log Ingestion Agent",
+  "action": "detectors: robust z-score, EWMA, IsolationForest, Mann-Kendall trend",
+  "reason": "all available libraries",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 6,
+  "agent": "Log Ingestion Agent",
+  "action": "latency signals on",
+  "reason": "response times found in sample lines",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 7,
+  "agent": "Log Ingestion Agent",
+  "action": "labelled evaluation on held-out data",
+  "reason": "label source: openstack_instance",
+  "tool": "day1.plan",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 8,
+  "agent": "Log Ingestion Agent",
+  "action": "keep parse result",
+  "reason": "100.00% of lines parsed with a timestamp >= 90%",
+  "tool": "day1.selfcheck",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 9,
+  "agent": "Log Ingestion Agent",
+  "action": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:14; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:14",
+  "reason": "templates, latency baselines and thresholds use only the fit part",
+  "tool": "day1.split",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 10,
+  "agent": "Log Ingestion Agent",
+  "action": "parsed 207,820 of 207,820 lines",
+  "reason": "no usable cache, parsed from raw logs",
+  "tool": "day1.discover, day1.profile, day1.plan, day1.parse, day1.selfcheck, day1.split",
   "outputs": {
    "parse_rate": 1.0,
    "formats": [
     "openstack"
    ]
   },
-  "seconds": 0.0
+  "seconds": 8.04,
+  "inputs": [
+   "data/raw"
+  ]
  },
  {
-  "step": 4,
+  "step": 11,
+  "agent": "Supervisor",
+  "action": "route to Parsing and Enrichment Agent",
+  "reason": "no enrichment result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 12,
+  "agent": "Parsing and Enrichment Agent",
+  "action": "40 templates; 3 services and 2 dependency links",
+  "reason": "context added to every event",
+  "tool": "day1.templates, enrich.run",
+  "outputs": {
+   "events": 207636,
+   "node": 0,
+   "midplane": 0,
+   "job_id": 0,
+   "request_id": 192174,
+   "instance_id": 55683,
+   "version": 0
+  },
+  "seconds": 9.64,
+  "inputs": [
+   "events_parsed.parquet",
+   "events.parquet"
+  ]
+ },
+ {
+  "step": 13,
   "agent": "Supervisor",
   "action": "route to Anomaly Detection Agent",
   "reason": "no detection result yet",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
-  "step": 5,
+  "step": 14,
   "agent": "Anomaly Detection Agent",
-  "action": "0 anomalies, 13 transient spikes, 2 trend warnings; held-out window F1 0.000; VM lifecycle timing TP 4 FP 11 FN 0",
-  "reason": "reused cached detection results",
+  "action": "3,864 windows of 1.0 min",
+  "reason": "1,772 contain events",
+  "tool": "day1.metrics",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 15,
+  "agent": "Anomaly Detection Agent",
+  "action": "z>3.5, k=3, min events 3",
+  "reason": "defaults: the fit data has no positive labels to tune on",
+  "tool": "day1.anomalies",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 16,
+  "agent": "Anomaly Detection Agent",
+  "action": "categories: none",
+  "reason": "resource pressure before response time before error spike",
+  "tool": "day1.anomalies",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 17,
+  "agent": "Anomaly Detection Agent",
+  "action": "limits (p99): build 22.3 s, running 8.4 s, delete 1.7 s, total 31.6 s",
+  "reason": "learned from normal fit VMs only",
+  "tool": "day1.lifecycle",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 18,
+  "agent": "Anomaly Detection Agent",
+  "action": "VM level, window detector: TP 0, FP 0, FN 4, TN 339",
+  "reason": "343 held-out VMs, 4 labelled",
+  "tool": "day1.lifecycle",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 19,
+  "agent": "Anomaly Detection Agent",
+  "action": "VM level, lifecycle timing: TP 4, FP 11, FN 0, TN 328",
+  "reason": "343 held-out VMs, 4 labelled",
+  "tool": "day1.lifecycle",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 20,
+  "agent": "Anomaly Detection Agent",
+  "action": "0 anomalies, 5 transient spikes, 2 trend warnings; held-out window F1 0.000; VM lifecycle timing TP 4 FP 11 FN 0",
+  "reason": "ran the Day 1 detectors",
   "tool": "day1.metrics, day1.anomalies, day1.evaluate, day1.lifecycle, day1.summarize",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 1.65,
+  "inputs": [
+   "events.parquet",
+   "templates.csv"
+  ]
  },
  {
-  "step": 6,
+  "step": 21,
   "agent": "Supervisor",
-  "action": "route to Correlation and Root Cause Agent",
+  "action": "route to Root Cause Agent",
   "reason": "no rootcause result yet",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
-  "step": 7,
-  "agent": "Correlation and Root Cause Agent",
+  "step": 22,
+  "agent": "Root Cause Agent",
   "action": "aggregated 4,137 window-component rows",
   "reason": "ranking and prediction work from compact aggregates, not raw events",
   "tool": "aggregate.aggregate",
   "outputs": {},
-  "seconds": 0.3
+  "seconds": 0.3,
+  "inputs": []
  },
  {
-  "step": 8,
-  "agent": "Correlation and Root Cause Agent",
+  "step": 23,
+  "agent": "Root Cause Agent",
   "action": "ranked components for 3 incidents",
   "reason": "using only the 4 windows ending at each incident's first window",
   "tool": "evidence_graph.rank",
   "outputs": {},
-  "seconds": 0.01
+  "seconds": 0.01,
+  "inputs": []
  },
  {
-  "step": 9,
-  "agent": "Correlation and Root Cause Agent",
+  "step": 24,
+  "agent": "Root Cause Agent",
   "action": "slowest step of the listed VMs: {'image to hypervisor start': 4}",
   "reason": "compared each lifecycle step with normal fit VMs",
   "tool": "evidence_graph.rank_vm",
   "outputs": {},
-  "seconds": 0.37
+  "seconds": 0.33,
+  "inputs": []
  },
  {
-  "step": 10,
-  "agent": "Correlation and Root Cause Agent",
+  "step": 25,
+  "agent": "Root Cause Agent",
   "action": "built 18 evidence graphs with cited lines",
   "reason": "strongest incidents and every VM over a limit",
   "tool": "evidence_graph.incident_graph",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
-  "step": 11,
+  "step": 26,
+  "agent": "Supervisor",
+  "action": "route to Correlation Agent",
+  "reason": "no correlation result yet",
+  "tool": "",
+  "outputs": {},
+  "seconds": 0.0,
+  "inputs": []
+ },
+ {
+  "step": 27,
+  "agent": "Correlation Agent",
+  "action": "81 incident candidates, 81 with timelines",
+  "reason": "linked by ids within time gaps; routine warnings learned from training",
+  "tool": "correlate.correlate",
+  "outputs": {
+   "purity": 0.9642857142857143,
+   "time_only_purity": 0.006367616123713685
+  },
+  "seconds": 0.98,
+  "inputs": [
+   "enriched.parquet",
+   "templates.csv",
+   "windows.csv"
+  ]
+ },
+ {
+  "step": 28,
   "agent": "Supervisor",
   "action": "route to Failure Prediction Agent",
   "reason": "no prediction result yet",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
-  "step": 12,
+  "step": 29,
   "agent": "Failure Prediction Agent",
   "action": "in-progress alarm: 9 of 13 alarms ended over the limit, median lead 12.4 s",
   "reason": "limits and survival curve learned from normal fit VMs only",
   "tool": "vmrisk.run",
   "outputs": {},
-  "seconds": 0.03
+  "seconds": 0.05,
+  "inputs": [
+   "windows.csv",
+   "agg_components.parquet",
+   "correlations.json",
+   "rootcause.json"
+  ]
  },
  {
-  "step": 13,
+  "step": 30,
   "agent": "Failure Prediction Agent",
   "action": "against the 4 listed VMs: TP 4, FP 9, FN 0",
-  "reason": "only 4 labelled VMs: a promising signal, not an accuracy claim",
+  "reason": "Only 4 VMs are labelled, and the timing pattern was noticed by looking at labelled VMs, so this is a promising signal, not an accuracy claim.",
   "tool": "vmrisk.run",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": [
+   "windows.csv",
+   "agg_components.parquet",
+   "correlations.json",
+   "rootcause.json"
+  ]
  },
  {
-  "step": 14,
+  "step": 31,
+  "agent": "Failure Prediction Agent",
+  "action": "13 predictions ({'High': 5, 'Medium': 8, 'Low': 0}); 26 of 26 citations match their events",
+  "reason": "levels use thresholds from validation or training data only",
+  "tool": "explain.check_citations",
+  "outputs": {
+   "High": 5,
+   "Medium": 8,
+   "Low": 0
+  },
+  "seconds": 0.09,
+  "inputs": [
+   "windows.csv",
+   "agg_components.parquet",
+   "correlations.json",
+   "rootcause.json"
+  ]
+ },
+ {
+  "step": 32,
   "agent": "Supervisor",
-  "action": "route to Recommendation and Explanation Agent",
-  "reason": "no explanation result yet",
+  "action": "route to Recommendation Agent",
+  "reason": "no recommendation result yet",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  },
  {
-  "step": 15,
-  "agent": "Recommendation and Explanation Agent",
-  "action": "verified 26 of 26 cited lines",
-  "reason": "every cited file:line must exist in the data",
-  "tool": "explain.verify",
-  "outputs": {},
-  "seconds": 0.08
+  "step": 33,
+  "agent": "Recommendation Agent",
+  "action": "13 recommendations from 1 playbook rules",
+  "reason": "a rule fires only when its trigger and evidence are present; nothing is executed",
+  "tool": "recommend.recommend",
+  "outputs": {
+   "rules": [
+    "os-build-stalled-spawn"
+   ]
+  },
+  "seconds": 0.0,
+  "inputs": [
+   "predictions.json",
+   "rootcause.json",
+   "config/playbooks"
+  ]
  },
  {
-  "step": 16,
-  "agent": "Recommendation and Explanation Agent",
-  "action": "explained 13 predictions with why and what next",
-  "reason": "templated wording (offline)",
-  "tool": "recommend.actions",
-  "outputs": {},
-  "seconds": 0.0
- },
- {
-  "step": 17,
+  "step": 34,
   "agent": "Supervisor",
   "action": "finish",
   "reason": "every requested result is present",
   "tool": "",
   "outputs": {},
-  "seconds": 0.0
+  "seconds": 0.0,
+  "inputs": []
  }
 ]

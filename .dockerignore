@@ -3,5 +3,6 @@
 !.streamlit
 !app
 !src
+!config
 !demo/bundle
 **/__pycache__

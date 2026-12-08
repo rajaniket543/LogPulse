@@ -1,0 +1,55 @@
+# Applies to any dataset. Suggestions only: LogPulse never executes anything.
+version: 1
+datasets: ["*"]
+rules:
+  - id: retries-timeouts
+    title: Repeated retries or timeouts
+    when: {patterns: [retries_timeouts]}
+    steps: [Find the dependency named in the lines., Check its latency and error rate.]
+    verify_first: ["Do the retries eventually succeed?"]
+    do_not_assume: ["That the service logging the timeout is the slow one."]
+    impact: Slower or failing requests.
+    recovery: unknown
+    confidence: low
+    requires: [lines, pattern]
+  - id: latency-rising
+    title: Latency increasing
+    when: {patterns: [latency_rising]}
+    steps: [Identify the endpoints above their usual p95., Check their backends.]
+    verify_first: ["Is it one endpoint or all of them?"]
+    do_not_assume: ["Resource saturation: CPU and memory are not measured here."]
+    impact: Users see slower responses.
+    recovery: unknown
+    confidence: low
+    requires: [pattern]
+  - id: resource-keywords
+    title: Resource exhaustion mentioned in the logs
+    when: {patterns: [resource_saturation]}
+    steps: [Check disk and memory headroom on the named host.]
+    verify_first: ["Read the line: this is keyword matching, not a measurement."]
+    do_not_assume: ["That any resource is actually full."]
+    impact: Possible failed writes or allocations.
+    recovery: unknown
+    confidence: low
+    requires: [lines, pattern]
+  - id: new-messages
+    title: New, unseen message types
+    when: {patterns: [new_templates]}
+    steps: [Read the new messages., Check whether anything was deployed or reconfigured.]
+    verify_first: ["New text can be a harmless new feature."]
+    do_not_assume: ["That new means bad."]
+    impact: Unknown.
+    recovery: unknown
+    confidence: low
+    requires: [pattern]
+  - id: review-evidence
+    title: Review the cited lines
+    fallback: true
+    when: {}
+    steps: [Read the cited log lines., Compare with a healthy period before acting.]
+    verify_first: ["Is anything actually failing?"]
+    do_not_assume: ["A cause: no playbook matched this evidence."]
+    impact: Unknown.
+    recovery: unknown
+    confidence: low
+    requires: [lines]

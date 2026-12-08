@@ -23,4 +23,5 @@ FORMAT = LogFormat(
                r"\[(?:[\w]*:)?(\w+)\] (.*)$"),
     build,
     ("Apache",),
+    verified=True,  # every line of the Loghub 2k sample matches its reference parse
 )

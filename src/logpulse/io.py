@@ -24,12 +24,12 @@ except ImportError:  # pragma: no cover
 EVENT_COLUMNS = [
     "dataset", "source_file", "line_no", "ts", "ts_source", "level", "component",
     "host_or_node", "pid", "entity_id", "message", "template_id", "label", "raw_label",
-    "latency_ms", "error_code", "resource", "event_types",
+    "latency_ms", "error_code", "resource", "event_types", "request_id",
 ]
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 STRING_COLUMNS = ["dataset", "source_file", "ts_source", "level", "component",
                   "host_or_node", "entity_id", "message", "raw_label",
-                  "error_code", "resource", "event_types"]
+                  "error_code", "resource", "event_types", "request_id"]
 MAX_LINE_CHARS = 8000
 EVENT_SUFFIX = ".parquet" if pq is not None else ".csv.gz"
 

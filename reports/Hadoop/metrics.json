@@ -1,0 +1,201 @@
+{
+ "dataset": "Hadoop",
+ "schema_version": 3,
+ "grid": {
+  "unit": "seconds",
+  "width": 1.0,
+  "n": 549,
+  "window": "1 s"
+ },
+ "time_range": [
+  "2015-10-18 18:01:47",
+  "2015-10-18 18:10:56"
+ ],
+ "levels": {
+  "INFO": 1040,
+  "WARN": 808,
+  "ERROR": 150,
+  "FATAL": 2
+ },
+ "components": {
+  "org.apache.hadoop.ipc.Client": 622,
+  "org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator": 457,
+  "org.apache.hadoop.hdfs.LeaseRenewer": 326,
+  "org.apache.hadoop.mapred.TaskAttemptListenerImpl": 314,
+  "org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl": 60,
+  "org.apache.hadoop.yarn.util.RackResolver": 39,
+  "org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl": 37,
+  "org.apache.hadoop.mapreduce.v2.app.job.impl.TaskImpl": 24,
+  "org.apache.hadoop.mapreduce.v2.app.rm.RMContainerRequestor": 17,
+  "org.apache.hadoop.yarn.client.api.impl.ContainerManagementProtocolProxy": 14,
+  "org.apache.hadoop.mapreduce.v2.app.speculate.DefaultSpeculator": 13,
+  "SecurityLogger.org.apache.hadoop.ipc.Server": 10,
+  "org.apache.hadoop.yarn.event.AsyncDispatcher": 9,
+  "org.apache.hadoop.mapreduce.v2.app.job.impl.JobImpl": 8,
+  "org.apache.hadoop.mapreduce.v2.app.MRAppMaster": 7,
+  "org.apache.hadoop.ipc.Server": 6,
+  "org.apache.hadoop.http.HttpServer2": 6,
+  "org.apache.hadoop.mapreduce.v2.app.commit.CommitterEventHandler": 5,
+  "org.mortbay.log": 4,
+  "org.apache.hadoop.hdfs.DFSClient": 4,
+  "org.apache.hadoop.mapreduce.v2.jobhistory.JobHistoryUtils": 3,
+  "org.apache.hadoop.mapreduce.jobhistory.JobHistoryEventHandler": 3,
+  "org.apache.hadoop.metrics2.impl.MetricsSystemImpl": 2,
+  "org.apache.hadoop.ipc.CallQueueManager": 2,
+  "org.apache.hadoop.yarn.webapp.WebApps": 2
+ },
+ "n_components": 31,
+ "trends": {
+  "volume": {
+   "median": 3.0,
+   "first_quarter": 4.306569343065694,
+   "last_quarter": 3.4671532846715327
+  },
+  "error_rate": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.1259124087591241
+  },
+  "warn_rate": {
+   "median": 0.5,
+   "first_quarter": 0.0,
+   "last_quarter": 0.7481751824817519
+  },
+  "key_rate": {
+   "median": 0.3333333333333333,
+   "first_quarter": 0.0001177301624676242,
+   "last_quarter": 0.41362530413625304
+  },
+  "new_templates": {
+   "median": 0.0,
+   "first_quarter": 0.5401459854014599,
+   "last_quarter": 0.0
+  },
+  "restarts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "timeouts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "retries": {
+   "median": 1.0,
+   "first_quarter": 0.0,
+   "last_quarter": 1.4817518248175183
+  },
+  "connection_failures": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "slow_requests": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "resource_pressure": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "latency_p95": {
+   "median": 65020.0,
+   "first_quarter": null,
+   "last_quarter": null
+  },
+  "latency_ratio_p95": {
+   "median": 1.0,
+   "first_quarter": null,
+   "last_quarter": null
+  }
+ },
+ "transient_spikes": 10,
+ "evaluation": {
+  "mode": "synthetic",
+  "burst": {
+   "label": "synthetic",
+   "start": "2015-10-18 18:06:20",
+   "windows": 3,
+   "errors_added_per_window": 30,
+   "detected": true,
+   "delay_windows": 0
+  },
+  "ramp": {
+   "label": "synthetic",
+   "start": "2015-10-18 18:08:38",
+   "windows": 24,
+   "peak_errors_added": 30,
+   "detected_as_anomaly": true,
+   "windows_before_peak_detected": 21,
+   "early_warning": false,
+   "early_warning_lead_windows": null,
+   "early_warning_lead": null
+  },
+  "control_anomalies": 3,
+  "injected_events": 843
+ },
+ "runtime": {
+  "seconds": 0.7,
+  "peak_memory_mb": 308
+ },
+ "split": {
+  "kind": "all",
+  "cutoff": null,
+  "fit_files": [],
+  "partial_file": null,
+  "description": "all data (no held-out part)"
+ },
+ "parse": {
+  "lines_processed": 2000,
+  "lines_total": 2000,
+  "events": 2000,
+  "parse_rate": 1.0,
+  "unparsed": 0,
+  "cleaning": {
+   "removed_empty": 0,
+   "removed_banner": 0,
+   "cleaned_control": 0,
+   "cleaned_whitespace": 335
+  },
+  "label_kind": "none",
+  "file_ranges": {
+   "Hadoop_2k.log": [
+    "2015-10-18 18:01:47",
+    "2015-10-18 18:10:55"
+   ]
+  }
+ },
+ "templates": {
+  "engine": "drain3",
+  "templates": 102,
+  "key_event_templates": 13,
+  "event_types": {
+   "error": 152,
+   "warning": 808,
+   "restart": 0,
+   "timeout": 6,
+   "retry": 472,
+   "connection_failure": 6,
+   "slow_request": 0,
+   "resource_pressure": 0
+  }
+ },
+ "anomalies": {
+  "total": 3,
+  "by_type": {
+   "error spike": 2,
+   "response-time increase": 0,
+   "resource-pressure (proxy)": 0,
+   "volume/novelty change": 1
+  }
+ },
+ "trend_warnings": 0,
+ "prediction_evaluation": null,
+ "correlation_evaluation": {
+  "candidates": 1,
+  "evaluation": {}
+ }
+}

@@ -66,10 +66,10 @@
    "horizon": "10.0 min"
   },
   "note": "lines naming an injected-anomaly VM instance are positive",
-  "split": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:07; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:07",
+  "split": "fit on openstack_normal1.log, openstack_normal2.log before 2017-05-17 04:44:14; test on openstack_abnormal.log plus openstack_normal2.log from 2017-05-17 04:44:14",
   "k_comparison": [],
   "vm": {
-   "vms": 344,
+   "vms": 343,
    "positive": 4,
    "listed_but_not_in_test": [],
    "unmeasured": 1,
@@ -78,7 +78,7 @@
      "tp": 0,
      "fp": 0,
      "fn": 4,
-     "tn": 340,
+     "tn": 339,
      "precision": null,
      "recall": 0.0,
      "f1": 0.0,
@@ -86,12 +86,12 @@
      "false_positives_abnormal_log": 0,
      "normal_vms_abnormal_log": 194,
      "false_positives_heldout_normal": 0,
-     "normal_vms_heldout_normal": 146,
+     "normal_vms_heldout_normal": 145,
      "baselines": {
       "flag_everything": {
-       "precision": 0.011627906976744186,
+       "precision": 0.011661807580174927,
        "recall": 1.0,
-       "f1": 0.022988505747126436,
+       "f1": 0.023054755043227668,
        "false_alarm_rate": 1.0
       },
       "random_same_rate": {
@@ -106,32 +106,32 @@
      "tp": 4,
      "fp": 11,
      "fn": 0,
-     "tn": 329,
+     "tn": 328,
      "precision": 0.26666666666666666,
      "recall": 1.0,
      "f1": 0.42105263157894735,
-     "false_alarm_rate": 0.03235294117647059,
+     "false_alarm_rate": 0.032448377581120944,
      "false_positives_abnormal_log": 4,
      "normal_vms_abnormal_log": 194,
      "false_positives_heldout_normal": 7,
-     "normal_vms_heldout_normal": 146,
+     "normal_vms_heldout_normal": 145,
      "baselines": {
       "flag_everything": {
-       "precision": 0.011627906976744186,
+       "precision": 0.011661807580174927,
        "recall": 1.0,
-       "f1": 0.022988505747126436,
+       "f1": 0.023054755043227668,
        "false_alarm_rate": 1.0
       },
       "random_same_rate": {
-       "precision": 0.011627906976744186,
-       "recall": 0.0436046511627907,
-       "f1": 0.01835985312117503,
-       "false_alarm_rate": 0.0436046511627907
+       "precision": 0.011661807580174927,
+       "recall": 0.043731778425655975,
+       "f1": 0.018413380389749885,
+       "false_alarm_rate": 0.043731778425655975
       }
      }
     }
    },
-   "fit_vms": 1725,
+   "fit_vms": 1726,
    "fit_flagged_by_lifecycle": 63
   }
  },
@@ -144,21 +144,103 @@
    "note": "qualitative: the labels name the VMs but not which service caused it"
   }
  },
+ "levels": {
+  "kind": "share of training VMs in the same state that exceeded the limit",
+  "states": {
+   "no 'VM Started' event yet": {
+    "vms": 19,
+    "exceeded": 13,
+    "probability": 0.6666666666666666
+   },
+   "build still running": {
+    "vms": 37,
+    "exceeded": 18,
+    "probability": 0.48717948717948717
+   }
+  },
+  "base_rate": 0.026392961876832845,
+  "rows": [
+   {
+    "method": "LogPulse in-progress",
+    "level": "High",
+    "flagged": 5,
+    "correct": 5,
+    "missed": 4,
+    "precision": 1.0,
+    "recall": 0.5555555555555556,
+    "share_of_time": 0.01466275659824047
+   },
+   {
+    "method": "LogPulse in-progress",
+    "level": "High or Medium",
+    "flagged": 13,
+    "correct": 9,
+    "missed": 0,
+    "precision": 0.6923076923076923,
+    "recall": 1.0,
+    "share_of_time": 0.03812316715542522
+   },
+   {
+    "method": "base rate (flag every VM)",
+    "level": "always",
+    "flagged": 341,
+    "correct": 9,
+    "missed": 0,
+    "precision": 0.026392961876832845,
+    "recall": 1.0,
+    "share_of_time": 1.0
+   }
+  ],
+  "thresholds": {
+   "High": 0.5,
+   "Medium": 0.03302433371958285
+  }
+ },
+ "correlation": {
+  "candidates": 81,
+  "evaluation": {
+   "scope": "held-out events",
+   "events_grouped": 44213,
+   "labelled_events": 112,
+   "logpulse": {
+    "candidates": 25,
+    "with_labelled_events": 4,
+    "precision": 0.16,
+    "purity": 0.9642857142857143,
+    "labelled_coverage": 0.9642857142857143,
+    "median_size": 28.0
+   },
+   "time_only_baseline": {
+    "candidates": 2,
+    "with_labelled_events": 1,
+    "precision": 0.5,
+    "purity": 0.006367616123713685,
+    "labelled_coverage": 1.0,
+    "median_size": 18720.5
+   }
+  }
+ },
+ "recommendations": {
+  "count": 13,
+  "rules_used": [
+   "os-build-stalled-spawn"
+  ]
+ },
  "vm_risk": {
   "model": {
-   "n": 1722,
+   "n": 1723,
    "crossing": 22.04200005531311,
-   "limit_build": 22.276159961223602,
-   "median_build": 20.523500084877014,
-   "limit_start": 15.216849679946899,
+   "limit_build": 22.276119961738587,
+   "median_build": 20.523000240325928,
+   "limit_start": 15.216699686050415,
    "median_start": 13.727999925613403
   },
-  "held_out_vms": 342,
+  "held_out_vms": 341,
   "predicting_slow_build": {
    "tp": 9,
    "fp": 4,
    "fn": 0,
-   "tn": 329,
+   "tn": 328,
    "precision": 0.6923076923076923,
    "recall": 1.0
   },
@@ -166,12 +248,12 @@
    "tp": 4,
    "fp": 9,
    "fn": 0,
-   "tn": 329,
+   "tn": 328,
    "precision": 0.3076923076923077,
    "recall": 1.0
   },
   "median_lead_s": 12.38,
-  "base_rate_slow": 0.02631578947368421
+  "base_rate_slow": 0.026392961876832845
  },
  "predictions": {
   "count": 13,

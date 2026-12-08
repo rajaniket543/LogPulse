@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+from .. import exports
 from ..artifacts import load_json, save_json, summary_of
 from ..state import AnalysisState
-from .explain import ExplanationAgent
-from .ingestion import DetectionAgent, IngestionAgent
+from .advisor import AdvisorAgent
+from .correlation import CorrelationAgent
+from .ingestion import DetectionAgent, EnrichmentAgent, IngestionAgent
 from .prediction import PredictionAgent
-from .query import QueryAgent
+from .recommendation import RecommendationAgent
 from .rootcause import RootCauseAgent
 
 try:
@@ -17,10 +19,11 @@ except ImportError:  # pragma: no cover - same graph as a small state machine
     StateGraph = None
 
 # (state field that proves the work is done, agent)
-PLAN = [("ingestion", IngestionAgent), ("detection", DetectionAgent),
-        ("rootcause", RootCauseAgent), ("prediction", PredictionAgent),
-        ("explanation", ExplanationAgent)]
-AGENTS = {name: cls for name, cls in PLAN} | {"query": QueryAgent}
+PLAN = [("ingestion", IngestionAgent), ("enrichment", EnrichmentAgent),
+        ("detection", DetectionAgent), ("rootcause", RootCauseAgent),
+        ("correlation", CorrelationAgent), ("prediction", PredictionAgent),
+        ("recommendation", RecommendationAgent)]
+AGENTS = {name: cls for name, cls in PLAN} | {"query": AdvisorAgent}
 
 
 def route(state: AnalysisState) -> str:
@@ -63,15 +66,21 @@ def build_graph():
 
 
 def run_analysis(state: AnalysisState) -> AnalysisState:
+    question, state.question = state.question, None
     engine = "LangGraph" if StateGraph is not None else "pure-Python state machine"
     state.log("Supervisor", f"start analysis of {state.dataset}", f"orchestrated with {engine}")
     if StateGraph is not None:
-        state = build_graph().invoke({"s": state, "next": ""}, {"recursion_limit": 40})["s"]
+        state = build_graph().invoke({"s": state, "next": ""}, {"recursion_limit": 60})["s"]
     else:  # pragma: no cover
         while (chosen := _supervise(state)) != "end":
             AGENTS[chosen]().run(state)
-    state.write_trace()
+    exports.run(state.reports_dir, state.processed_dir, state.dataset)
     write_analysis(state)
+    if question:  # asked after the results exist, then recorded in the same trace
+        state.question = question
+        state.log("Supervisor", f"route to {AdvisorAgent.name}", "a question was asked")
+        AdvisorAgent().run(state)
+    state.write_trace()
     return state
 
 
@@ -88,6 +97,14 @@ def write_analysis(state: AnalysisState) -> None:
         data["forecast"] = {k: forecast[k] for k in (
             "indicator", "threshold", "horizon", "chosen", "methods", "interval_80_coverage",
             "test_origins")}
+    if levels := load_json(p / "levels.json"):
+        data["levels"] = levels
+    if correlations := load_json(p / "correlations.json"):
+        data["correlation"] = {"candidates": correlations.get("total_candidates", 0),
+                               "evaluation": correlations["evaluation"]}
+    recommendations = load_json(p / "recommendations.json", {})
+    data["recommendations"] = {"count": len(recommendations.get("recommendations", [])),
+                               "rules_used": recommendations.get("rules_used", [])}
     if vm := load_json(p / "vm_risk.json"):
         data["vm_risk"] = {k: v for k, v in vm.items() if k != "rows"}
     predictions = load_json(p / "predictions.json", {}).get("predictions", [])
@@ -97,3 +114,8 @@ def write_analysis(state: AnalysisState) -> None:
         data["citations"] = {"cited": state.explanation.citations,
                              "unverified": state.explanation.unverified}
     save_json(state.reports / "analysis.json", data)
+    metrics = load_json(state.reports / "metrics.json")
+    if metrics:  # the evaluation block of the prediction and correlation steps
+        metrics["prediction_evaluation"] = data.get("levels")
+        metrics["correlation_evaluation"] = data.get("correlation")
+        save_json(state.reports / "metrics.json", metrics)

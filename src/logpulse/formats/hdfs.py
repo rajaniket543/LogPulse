@@ -22,4 +22,5 @@ FORMAT = LogFormat(
     re.compile(r"^(\d{6}) (\d{6}) (\d+) ([A-Z]+) ([^:\s]+): ?(.*)$"),
     build,
     ("HDFS_v1", "HDFS_v2", "HDFS_v3"),
+    verified=True,  # every line of the Loghub 2k sample matches its reference parse
 )

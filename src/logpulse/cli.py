@@ -36,13 +36,48 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--llm", action="store_true",
                      help="write the narrative with an LLM (sends evidence lines to the API)")
     run.add_argument("--force", action="store_true")
+    run.add_argument("--chunk-size", type=int, dest="chunk_rows")
     sub.add_parser("demo", help="end-to-end run on generated SYNTHETIC data")
     full = sub.add_parser("analyze", parents=[common], help="run the multi-agent analysis graph")
     full.add_argument("--dataset", default="all")
     full.add_argument("--force", action="store_true", help="re-parse from raw logs")
     full.add_argument("--llm", action="store_true", help="allow an LLM to polish wording")
-    full.add_argument("--ask", help="a question for the Query Agent")
+    full.add_argument("--ask", help="a question for the Advisor Agent")
+    full.add_argument("--max-lines", type=int, help="default 0: every line")
+    full.add_argument("--chunk-size", type=int, help="rows per chunk, default 50,000")
+    live = sub.add_parser("stream", parents=[common], help="replay held-out data as a stream")
+    live.add_argument("--dataset", default="OpenStack")
+    live.add_argument("--speed", type=float, default=0.0,
+                      help="windows per second (1, 10, 100); 0 = as fast as possible")
+    live.add_argument("--limit", type=int, help="stop after this many events")
+    ask = sub.add_parser("advisor", parents=[common], help="ask the Advisor questions")
+    ask.add_argument("--dataset", default="OpenStack")
+    ask.add_argument("--llm", action="store_true", help="let an LLM classify and word")
+    ask.add_argument("question", nargs="*", help="without one, an interactive prompt opens")
     return parser
+
+
+def cmd_advisor(cfg: Config, args: argparse.Namespace) -> int:
+    from . import advisor
+
+    store = advisor.Store(cfg.reports_dir, cfg.processed_dir)
+    if args.dataset not in store.datasets():
+        print(f"{args.dataset} is not analysed. Run: python -m logpulse analyze --dataset {args.dataset}")
+        return 1
+    context: dict = {}
+    questions = [" ".join(args.question)] if args.question else iter(
+        lambda: input("\nask> ").strip(), "")
+    try:
+        for question in questions:
+            answer = advisor.ask(question, args.dataset, store, context, use_llm=args.llm)
+            context = answer["context"]
+            print(f"\nQ: {question}\n{answer['answer']}")
+            for c in answer["citations"]:
+                print(f"  [{c['artifact']}] {c['ref']}")
+            print("trace: " + " | ".join(f"{t['step']}: {t['detail']}" for t in answer["trace"]))
+    except (EOFError, KeyboardInterrupt):
+        print()
+    return 0
 
 
 def cmd_list(cfg: Config) -> int:
@@ -120,7 +155,9 @@ def cmd_analyze(cfg: Config, args: argparse.Namespace) -> int:
     for name in names:
         print(f"== analyze {name}")
         state = AnalysisState(name, cfg.raw_dir, cfg.processed_dir, cfg.reports_dir,
-                              force=args.force, use_llm=args.llm, question=args.ask)
+                              force=args.force, use_llm=args.llm, question=args.ask,
+                              max_lines=args.max_lines or 0,
+                              chunk_rows=args.chunk_size or 50_000)
         try:
             state = run_analysis(state)
         except Exception as error:  # one broken dataset must not stop the others
@@ -151,7 +188,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return cmd_demo()
     overrides = {k: getattr(args, k, None) for k in
                  ("raw_dir", "processed_dir", "reports_dir", "max_lines", "sample_every",
-                  "time_slice", "assume_year")}
+                  "time_slice", "assume_year", "chunk_rows")}
     overrides["use_llm"] = True if getattr(args, "llm", False) else None
     overrides["force"] = True if getattr(args, "force", False) else None
     try:
@@ -161,6 +198,14 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 0
         if args.command == "analyze":
             return cmd_analyze(cfg, args)
+        if args.command == "advisor":
+            return cmd_advisor(cfg, args)
+        if args.command == "stream":
+            from .stream import replay
+
+            replay(Path(cfg.reports_dir), Path(cfg.processed_dir), args.dataset, args.speed,
+                   args.limit)
+            return 0
         return cmd_list(cfg) if args.command == "list" else cmd_day1(cfg, args.dataset)
     except (ValueError, OSError) as error:
         print(f"error: {error}")

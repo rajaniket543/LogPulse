@@ -3,3 +3,12 @@ services:
     build: .
     ports:
       - "8501:8501"
+
+  # Tails *.log files in LOG_DIR (mounted read-only) and prints warnings as JSON lines.
+  # Start with: LOG_DIR=/path/to/logs docker compose --profile worker up --build worker
+  worker:
+    build: .
+    profiles: ["worker"]
+    command: ["python", "-m", "logpulse.worker", "--dir", "/logs", "--dataset", "${DATASET:-OpenStack}"]
+    volumes:
+      - "${LOG_DIR:-./demo/logs}:/logs:ro"

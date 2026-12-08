@@ -3,7 +3,7 @@ export PYTHONPATH := src
 DATASET ?= all
 ARGS ?=
 
-.PHONY: setup test day1 demo-synthetic fixtures verify viewer viewer-static check-links analyze demo demo-bundle screenshots deck docker-demo
+.PHONY: setup test day1 demo-synthetic fixtures verify viewer viewer-static check-links analyze demo demo-bundle screenshots deck docker-demo export stream advisor
 
 # Creates .venv (reusing system packages), installs what the network allows, then
 # installs logpulse itself so that `python -m logpulse` works inside the venv.
@@ -35,11 +35,25 @@ viewer:
 viewer-static:
 	$(PYTHON) app/build_static.py
 
+# one-page HTML and PDF of the Summary section, e.g. make export DATASET=BGL
+export:
+	@for d in $(if $(filter all,$(DATASET)),BGL OpenStack,$(DATASET)); do $(PYTHON) app/build_static.py --summary $$d; done
+
 check-links:
 	$(PYTHON) scripts/check_links.py
 
 analyze:
 	$(PYTHON) -m logpulse analyze --dataset $(DATASET) $(ARGS)
+
+# replay held-out data, e.g. make stream DATASET=OpenStack SPEED=10
+SPEED ?= 0
+stream:
+	$(PYTHON) -m logpulse stream --dataset $(if $(filter all,$(DATASET)),OpenStack,$(DATASET)) --speed $(SPEED)
+
+# ask the Advisor, e.g. make advisor DATASET=BGL Q="what should I do"
+Q ?=
+advisor:
+	$(PYTHON) -m logpulse advisor --dataset $(if $(filter all,$(DATASET)),OpenStack,$(DATASET)) $(Q)
 
 demo-bundle:
 	$(PYTHON) scripts/make_bundle.py

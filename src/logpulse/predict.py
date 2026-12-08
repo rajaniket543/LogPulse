@@ -12,6 +12,7 @@ from typing import Any, Optional
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.pipeline import make_pipeline
@@ -21,6 +22,7 @@ HORIZON = 6
 # Operating point: best validation F1 with the alarm on at most this share of the time.
 # Without a budget, F1 is maximised by alarming always, which is useless.
 ALARM_BUDGET = 0.3
+MIN_SLOPE = 1e-3
 COUNTS = ["volume", "errors", "fatals", "warns", "key_events", "restarts", "timeouts", "retries",
           "connection_failures", "resource_pressure", "new_templates", "unique_templates"]
 FORBIDDEN = ("label", "alert", "fit_")
@@ -117,6 +119,24 @@ def lead_times(positive: np.ndarray, alarm: np.ndarray, mask: np.ndarray,
             "expected_warned_if_random": round(len(starts) * (1 - (1 - rate) ** horizon), 1)}
 
 
+def bootstrap_gain(truth: np.ndarray, score: np.ndarray, block: int = 48, draws: int = 500,
+                   seed: int = 7) -> dict[str, float]:
+    """PR-AUC minus base rate with a 90% interval from resampled blocks of consecutive windows
+    (neighbouring windows are not independent)."""
+    rng = np.random.default_rng(seed)
+    n = len(truth)
+    block = max(1, min(block, n // 4))
+    values = []
+    for _ in range(draws):
+        starts = rng.integers(0, n - block + 1, size=int(np.ceil(n / block)))
+        index = np.concatenate([np.arange(s, s + block) for s in starts])[:n]
+        if 0 < truth[index].sum() < n:
+            values.append(average_precision_score(truth[index], score[index]) - truth[index].mean())
+    low, high = np.quantile(values, [0.05, 0.95]) if values else (0.0, 0.0)
+    point = average_precision_score(truth, score) - truth.mean() if 0 < truth.sum() < n else 0.0
+    return {"gain": float(point), "low": float(low), "high": float(high), "block_windows": block}
+
+
 def calibration_bins(truth: np.ndarray, probability: np.ndarray, bins: int = 5) -> list[dict]:
     edges = np.linspace(0, 1, bins + 1)
     out = []
@@ -134,21 +154,40 @@ class RiskModel:
 
     def __init__(self, name: str, estimator: Any, columns: list[str]) -> None:
         self.name, self.estimator, self.columns = name, estimator, columns
-        self.calibrator: Optional[LogisticRegression] = None
+        self.calibrator: Optional[tuple[float, float]] = None
+        self.slope_at_floor = False
 
     def raw(self, frame: pd.DataFrame) -> np.ndarray:
         p = np.clip(self.estimator.predict_proba(frame[self.columns])[:, 1], 1e-6, 1 - 1e-6)
         return np.log(p / (1 - p))
 
     def calibrate(self, frame: pd.DataFrame, truth: np.ndarray) -> None:
-        if 0 < truth.sum() < len(truth):
-            self.calibrator = LogisticRegression().fit(self.raw(frame)[:, None], truth)
+        """Platt scaling with a slope that can never be negative, fit on validation only."""
+        if not 0 < truth.sum() < len(truth):
+            return
+        score = self.raw(frame)
+        free = LogisticRegression().fit(score[:, None], truth)
+        slope = float(free.coef_[0, 0])
+        self.slope_at_floor = slope <= MIN_SLOPE
+        if self.slope_at_floor:
+            # validation shows no usable signal: keep the model's order, flatten the probability
+            slope = MIN_SLOPE
+            base = float(truth.mean())
+            intercept = float(np.log(base / (1 - base)) - slope * score.mean())
+        else:
+            intercept = float(free.intercept_[0])
+        self.calibrator = (slope, intercept)
+
+    def slope(self) -> Optional[float]:
+        """Calibration slope; at or below zero it reverses the model's ranking."""
+        return None if self.calibrator is None else self.calibrator[0]
 
     def risk(self, frame: pd.DataFrame) -> np.ndarray:
         score = self.raw(frame)
         if self.calibrator is None:
             return 1 / (1 + np.exp(-score))
-        return self.calibrator.predict_proba(score[:, None])[:, 1]
+        slope, intercept = self.calibrator
+        return 1 / (1 + np.exp(-(slope * score + intercept)))
 
 
 def contributions(model: RiskModel, row: pd.DataFrame, usual: pd.Series,
@@ -204,7 +243,11 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
             "validation_pr_auc": float(average_precision_score(y[val], risk[val])),
             "test_pr_auc": float(average_precision_score(y[test], risk[test])),
             "threshold": threshold, "test": binary_scores(y[test], risk[test] >= threshold),
-            "brier": float(brier_score_loss(y[test], risk[test]))}
+            "brier": float(brier_score_loss(y[test], risk[test])),
+            "calibration_slope": model.slope(),
+            "calibration_at_floor": model.slope_at_floor,
+            "uncalibrated_test_pr_auc": float(average_precision_score(y[test], model.raw(x)[test])),
+            "uncalibrated_validation_pr_auc": float(average_precision_score(y[val], model.raw(x)[val]))}
     baseline = x[BASELINE_FEATURE].to_numpy()
     threshold = best_threshold(y[val], baseline[val])
     report["rolling error threshold (baseline)"] = {
@@ -214,20 +257,31 @@ def train(windows: pd.DataFrame, components: pd.DataFrame, horizon: int = HORIZO
         "test": binary_scores(y[test], baseline[test] >= threshold), "brier": None}
 
     chosen = max(models, key=lambda m: report[m.name]["validation_pr_auc"])
+    importance = permutation_importance(chosen.estimator, x[val], y[val], n_repeats=5,
+                                        random_state=seed, scoring="average_precision")
+    order_ = np.argsort(-importance.importances_mean)[:10]
     risk = chosen.risk(x)
     alarm = risk >= report[chosen.name]["threshold"]
     base_rate = float(y[test].mean())
+    gain = bootstrap_gain(y[test], risk[test], seed=seed)
+    val_gain = report[chosen.name]["validation_pr_auc"] - float(y[val].mean())
+    beats = gain["low"] > 0 and val_gain > 0
     quiet = test & ~positive
     rate = float(alarm[test].mean())
     return {
-        "model": chosen, "x": x, "usual": x[train_rows].median(), "risk": risk, "alarm": alarm,
+        "model": chosen, "burst_level": burst_level, "top": top, "raw": chosen.raw(x), "x": x, "usual": x[train_rows].median(), "risk": risk, "alarm": alarm,
         "target": y, "split": part, "positive": positive,
         "metrics": {
             "target": f"a labelled alert run starts within the next {horizon} windows",
             "horizon": horizon, "chosen": chosen.name, "features": len(columns),
             "alarm_budget": ALARM_BUDGET,
-            "skill": "none: PR-AUC is not above the base rate"
-            if report[chosen.name]["test_pr_auc"] <= base_rate + 0.02 else "above the base rate",
+            "importance_validation": [
+                {"feature": columns[i], "pr_auc_drop": float(importance.importances_mean[i])}
+                for i in order_],
+            "skill": "above chance on validation and test" if beats
+            else "not shown: no reliable gain over the base rate",
+            "beats_chance": bool(beats), "gain_over_chance": gain,
+            "validation_gain": float(val_gain), "base_rate_validation": float(y[val].mean()),
             "windows": {k: int(v.sum()) for k, v in part.items()},
             "positives": {k: int(y[v].sum()) for k, v in part.items()},
             "base_rate_test": base_rate, "models": report,
@@ -282,6 +336,7 @@ def component_risk(components: pd.DataFrame, n: int, horizon: int = HORIZON) -> 
         "risk": pd.DataFrame({"window": np.tile(order, len(names)),
                               "component": np.repeat(names, n), "risk": risk}),
         "metrics": {"components": names, "test_rows": int(test.sum()),
+                    "calibration_slope": model.slope(),
                     "positives": int(y_all[test].sum()),
                     "pr_auc": float(average_precision_score(y_all[test], risk[test])),
                     "base_rate": float(y_all[test].mean()),

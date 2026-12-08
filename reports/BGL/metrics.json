@@ -1,6 +1,6 @@
 {
  "dataset": "BGL",
- "schema_version": 2,
+ "schema_version": 3,
  "grid": {
   "unit": "seconds",
   "width": 3600.0,
@@ -233,8 +233,8 @@
   ]
  },
  "runtime": {
-  "seconds": 175.4,
-  "peak_memory_mb": 1112
+  "seconds": 242.2,
+  "peak_memory_mb": 1247
  },
  "split": {
   "kind": "time",
@@ -287,5 +287,103 @@
    "volume/novelty change": 13
   }
  },
- "trend_warnings": 2
+ "trend_warnings": 2,
+ "prediction_evaluation": {
+  "thresholds": {
+   "High": 0.41772287491919957,
+   "Medium": 0.41763657159879886
+  },
+  "budgets": {
+   "High": 0.1,
+   "High or Medium": 0.3
+  },
+  "base_rate": 0.3960975609756098,
+  "rows": [
+   {
+    "method": "LogPulse model",
+    "level": "High",
+    "flagged": 87,
+    "correct": 35,
+    "missed": 371,
+    "precision": 0.40229885057471265,
+    "recall": 0.08620689655172414,
+    "share_of_time": 0.08487804878048781
+   },
+   {
+    "method": "LogPulse model",
+    "level": "High or Medium",
+    "flagged": 246,
+    "correct": 105,
+    "missed": 301,
+    "precision": 0.4268292682926829,
+    "recall": 0.25862068965517243,
+    "share_of_time": 0.24
+   },
+   {
+    "method": "recency of errors",
+    "level": "High",
+    "flagged": 162,
+    "correct": 58,
+    "missed": 348,
+    "precision": 0.35802469135802467,
+    "recall": 0.14285714285714285,
+    "share_of_time": 0.15804878048780488
+   },
+   {
+    "method": "recency of errors",
+    "level": "High or Medium",
+    "flagged": 340,
+    "correct": 129,
+    "missed": 277,
+    "precision": 0.37941176470588234,
+    "recall": 0.31773399014778325,
+    "share_of_time": 0.33170731707317075
+   },
+   {
+    "method": "last window had an alert",
+    "level": "on or off",
+    "flagged": 105,
+    "correct": 41,
+    "missed": 365,
+    "precision": 0.3904761904761905,
+    "recall": 0.10098522167487685,
+    "share_of_time": 0.1024390243902439
+   },
+   {
+    "method": "base rate (flag everything)",
+    "level": "always",
+    "flagged": 1025,
+    "correct": 406,
+    "missed": 0,
+    "precision": 0.3960975609756098,
+    "recall": 1.0,
+    "share_of_time": 1.0
+   }
+  ],
+  "kind": "calibrated probability"
+ },
+ "correlation_evaluation": {
+  "candidates": 26505,
+  "evaluation": {
+   "scope": "held-out events",
+   "events_grouped": 130112,
+   "labelled_events": 51891,
+   "logpulse": {
+    "candidates": 13010,
+    "with_labelled_events": 7690,
+    "precision": 0.5910837817063798,
+    "purity": 0.7953009333762472,
+    "labelled_coverage": 1.0,
+    "median_size": 8.0
+   },
+   "time_only_baseline": {
+    "candidates": 709,
+    "with_labelled_events": 286,
+    "precision": 0.4033850493653032,
+    "purity": 0.7796475201706807,
+    "labelled_coverage": 1.0,
+    "median_size": 18.0
+   }
+  }
+ }
 }

@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .config import Config
+from .insights import vm_caveat
 from .io import epoch_seconds, iter_events
 from .split import Split
 
@@ -33,8 +34,6 @@ MARKERS = {
 PHASES = {"build": ("start", "built"), "running": ("built", "terminate"),
           "delete": ("terminate", "gone"), "total": ("start", "gone")}
 MAX_TIMELINE = 40
-CAVEAT = ("Only 4 VMs are labelled, and the timing pattern was noticed by looking at them, so "
-          "this is a promising signal, not an accuracy claim.")
 
 
 @dataclass

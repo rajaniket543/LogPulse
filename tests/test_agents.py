@@ -8,10 +8,11 @@ import pandas as pd
 import pytest
 
 from logpulse import evidence_graph, forecast, predict, recommend, vmrisk
-from logpulse.agents.explain import ExplanationAgent
-from logpulse.agents.ingestion import DetectionAgent, IngestionAgent
+from logpulse.agents.advisor import AdvisorAgent
+from logpulse.agents.correlation import CorrelationAgent
+from logpulse.agents.ingestion import DetectionAgent, EnrichmentAgent, IngestionAgent
 from logpulse.agents.prediction import PredictionAgent
-from logpulse.agents.query import QueryAgent
+from logpulse.agents.recommendation import RecommendationAgent
 from logpulse.agents.rootcause import RootCauseAgent
 from logpulse.agents.supervisor import AGENTS, route, run_analysis
 from logpulse.state import AnalysisState
@@ -37,17 +38,18 @@ def os_root(tmp_path_factory):
     return root
 
 
-def test_six_agents_with_roles_and_tools():
-    assert len(AGENTS) == 6
+def test_eight_agents_with_roles_and_tools():
+    assert len({cls.name for cls in AGENTS.values()}) == 8
     for cls in AGENTS.values():
         assert cls.name and cls.role and cls.tools
 
 
 def test_each_agent_alone_in_order(bgl_root):
     state = make_state(bgl_root, "BGL", question="what's with your logs?")
-    expected = [("ingestion", IngestionAgent), ("detection", DetectionAgent),
-                ("rootcause", RootCauseAgent), ("prediction", PredictionAgent),
-                ("explanation", ExplanationAgent), ("query", QueryAgent)]
+    expected = [("ingestion", IngestionAgent), ("enrichment", EnrichmentAgent),
+                ("detection", DetectionAgent), ("rootcause", RootCauseAgent),
+                ("correlation", CorrelationAgent), ("prediction", PredictionAgent),
+                ("recommendation", RecommendationAgent), ("query", AdvisorAgent)]
     for field, cls in expected:
         assert route(state) == field  # the supervisor would pick exactly this one
         before = len(state.trace)

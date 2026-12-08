@@ -1,12 +1,14 @@
 """`make deck`: presentation (md + pptx), RESULTS.md and DEMO_SCRIPT.md from the run artifacts.
 
-Every number is read from reports/<Dataset>/{metrics,analysis}.json and predictions.json.
+Every number and verdict is read from the artifacts of the last analysis.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 from typing import Any
+
+import sys
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -15,6 +17,9 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from logpulse import advisor, insights  # noqa: E402
 DOCS, SHOTS = ROOT / "docs", ROOT / "docs" / "screenshots"
 BLUE, ORANGE, INK = RGBColor(0x00, 0x72, 0xB2), RGBColor(0xE6, 0x9F, 0x00), RGBColor(0x19, 0x19, 0x19)
 WHITE, GREY = RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0x66, 0x66, 0x66)
@@ -31,11 +36,38 @@ def f(value: Any, digits: int = 2) -> str:
 def facts() -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, name in (("bgl", "BGL"), ("os", "OpenStack")):
-        out[key] = {"metrics": load(f"reports/{name}/metrics.json"),
-                    "analysis": load(f"reports/{name}/analysis.json")}
-    preds = load("data/processed/OpenStack/predictions.json")["predictions"]
-    out["example"] = next(p for p in preds if p.get("labelled"))
+        folder = f"data/processed/{name}"
+        d = {"metrics": load(f"reports/{name}/metrics.json"),
+             "analysis": load(f"reports/{name}/analysis.json"),
+             "predictions": load(f"{folder}/predictions.json")["predictions"],
+             "recommendations": load(f"{folder}/recommendations.json")["recommendations"]}
+        rows = insights.capabilities(d["metrics"], d["analysis"], load(f"{folder}/query_check.json"))
+        d["ratings"] = {r["capability"]: r for r in rows}
+        out[key] = d
+    out["example"] = advisor.top_prediction(out["os"]["predictions"])
+    out["advice"] = next(r for r in out["os"]["recommendations"]
+                         if r["prediction"] == out["example"]["id"])
+    out["datasets"] = []
+    for path in sorted((ROOT / "reports").glob("*/metrics.json")):
+        metrics = load(str(path.relative_to(ROOT)))
+        summary = load(f"reports/{path.parent.name}/summary.json")
+        out["datasets"].append([
+            path.parent.name, f"{metrics['parse']['lines_processed']:,}",
+            f"{metrics['parse']['parse_rate']:.1%}",
+            "verified" if all(summary["formats"].values()) else "unverified",
+            "Loghub 2k sample" if summary["sample_only"] else "full dataset",
+            "labelled" if metrics["parse"]["label_kind"] != "none" else "no labels"])
     return out
+
+
+def grouping_row(analysis: dict) -> tuple[float, float, dict, dict]:
+    e = analysis["correlation"]["evaluation"]
+    return e["logpulse"]["purity"], e["time_only_baseline"]["purity"], e["logpulse"], e["time_only_baseline"]
+
+
+def level_row(analysis: dict, level: str) -> dict:
+    return next(r for r in analysis["levels"]["rows"]
+                if r["method"].startswith("LogPulse") and r["level"] == level)
 
 
 def tables(x: dict[str, Any]) -> dict[str, list[list[str]]]:
@@ -47,33 +79,46 @@ def tables(x: dict[str, Any]) -> dict[str, list[list[str]]]:
                       ("BGL windows: random", ev["baselines"]["random_same_rate"])):
         detection.append([name, f(row["precision"]), f(row["recall"]), f(row["f1"]),
                           f(row["false_alarm_rate"])])
-    vm = os_["evaluation"]["vm"]
     vms = [["OpenStack VMs", "caught", "false alarms", "missed", "precision", "recall"]]
-    for name, row in vm["methods"].items():
+    for name, row in os_["evaluation"]["vm"]["methods"].items():
         vms.append([name, str(row["tp"]), str(row["fp"]), str(row["fn"]), f(row["precision"]),
                     f(row["recall"])])
+    correlation = [["Correlation (held-out)", "candidates", "with labelled events", "purity",
+                    "labelled events covered"]]
+    for label, d in (("BGL", bgl), ("OpenStack", os_)):
+        _, _, ours, base = grouping_row(d)
+        for name, r in (("LogPulse", ours), ("time-only baseline", base)):
+            correlation.append([f"{label}: {name}", f"{r['candidates']:,}",
+                                f"{r['with_labelled_events']:,}", f(r["purity"]),
+                                f(r["labelled_coverage"])])
+    levels = [["Risk level (held-out)", "flagged", "correct", "precision", "recall"]]
+    for label, d in (("BGL", bgl), ("OpenStack", os_)):
+        for r in d["levels"]["rows"]:
+            levels.append([f"{label}: {r['method']}, {r['level']}", f"{r['flagged']:,}",
+                           f"{r['correct']:,}", f(r["precision"]), f(r["recall"])])
     pred = bgl["prediction"]
-    prediction = [["BGL prediction (test 20%)", "PR-AUC", "precision", "recall", "F1",
-                   "false-alarm rate"]]
+    prediction = [["BGL prediction (test 20%)", "PR-AUC", "before calibration", "precision",
+                   "recall", "F1"]]
     for name, row in pred["models"].items():
         t = row["test"]
-        prediction.append([name, f(row["test_pr_auc"], 3), f(t["precision"]), f(t["recall"]),
-                           f(t["f1"]), f(t["false_alarm_rate"])])
+        prediction.append([name, f(row["test_pr_auc"], 3), f(row.get("uncalibrated_test_pr_auc"), 3),
+                           f(t["precision"]), f(t["recall"]), f(t["f1"])])
     for name, row in pred["baselines"].items():
-        prediction.append([name, f(row["pr_auc"], 3), f(row["precision"]), f(row["recall"]),
-                           f(row["f1"]), f(row["false_alarm_rate"])])
+        prediction.append([name, f(row["pr_auc"], 3), "", f(row["precision"]), f(row["recall"]),
+                           f(row["f1"])])
     fc = [["Forecast method", "validation MAE", "test MAE", "estimates", "right within 2 h",
            "real crossings"]]
     for name, m in bgl["forecast"]["methods"].items():
         t = m["time_to_failure"]
         fc.append([name, f(m["validation_mae"], 3), f(m["test_mae"], 3), str(t["estimates"]),
                    str(t["correct_within_tolerance"]), str(t["real_crossings"])])
-    r = bgl["rootcause"]["windows"]
-    n = r["with_alerts"]
-    root = [["Root cause, BGL", f"correct of {n}"],
-            ["LogPulse ranking, top 1", str(r["top1"])], ["LogPulse ranking, top 2", str(r["top2"])],
-            ["baseline: component with most errors", str(r["most_errors_baseline"])],
-            [f"baseline: always {r['majority_component']}", str(r["majority_baseline"])]]
+    root = [["Root cause, BGL", "held-out", "training period"]]
+    held, train = bgl["rootcause"]["windows_test"], bgl["rootcause"]["windows_fit"]
+    for label, key in (("incidents with alerts", "with_alerts"), ("LogPulse ranking, top 1", "top1"),
+                       ("LogPulse ranking, top 2", "top2"),
+                       ("baseline: most errors", "most_errors_baseline"),
+                       (f"baseline: always {held['majority_component']}", "majority_baseline")):
+        root.append([label, str(held[key]), str(train[key])])
     risk = os_["vm_risk"]
     progress = [["VM in-progress alarm", "TP", "FP", "FN", "TN", "precision"]]
     for name, key in (("predicting a build over the limit", "predicting_slow_build"),
@@ -81,8 +126,10 @@ def tables(x: dict[str, Any]) -> dict[str, list[list[str]]]:
         row = risk[key]
         progress.append([name, str(row["tp"]), str(row["fp"]), str(row["fn"]), str(row["tn"]),
                          f(row["precision"])])
-    return {"detection": detection, "vms": vms, "prediction": prediction, "forecast": fc,
-            "root": root, "progress": progress}
+    datasets = [["dataset", "lines", "parsed", "parser", "data", "labels"], *x["datasets"]]
+    return {"detection": detection, "vms": vms, "correlation": correlation, "levels": levels,
+            "prediction": prediction, "forecast": fc, "root": root, "progress": progress,
+            "datasets": datasets}
 
 
 def md_table(rows: list[list[str]]) -> str:
@@ -92,69 +139,74 @@ def md_table(rows: list[list[str]]) -> str:
 
 
 def slides(x: dict[str, Any]) -> list[dict[str, Any]]:
-    bm, om = x["bgl"]["metrics"], x["os"]["metrics"]
     bgl, os_ = x["bgl"]["analysis"], x["os"]["analysis"]
+    bm, om = x["bgl"]["metrics"], x["os"]["metrics"]
+    p, advice = x["example"], x["advice"]
+    risk = os_["vm_risk"]
+    vm = os_["evaluation"]["vm"]
+    life = vm["methods"]["lifecycle timing"]
     ev = bgl["evaluation"]
-    life = os_["evaluation"]["vm"]["methods"]["lifecycle timing"]
     pred = bgl["prediction"]
     chosen = pred["models"][pred["chosen"]]
-    p = x["example"]
-    risk = os_["vm_risk"]
+    os_purity, os_base, _, _ = grouping_row(os_)
+    bgl_purity, bgl_base, _, _ = grouping_row(bgl)
+    held = bgl["rootcause"]["windows_test"]
+    weak = [k.lower() for k, v in x["bgl"]["ratings"].items() if v["rating"] == "Weak"]
     cited = bgl["citations"]["cited"] + os_["citations"]["cited"]
-    bad = bgl["citations"]["unverified"] + os_["citations"]["unverified"]
     return [
-        {"title": "The problem", "bullets": [
-            "Systems write millions of log lines; people read them after the outage.",
-            "Goal: see problems in the logs, explain them with evidence, and warn early where "
-            "the data allows it.",
-            "Rule we kept: every number is measured and compared with a trivial baseline."],
-         "notes": "LogPulse is offline and works from log text only."},
-        {"title": "Six agents, one shared state (LangGraph)", "diagram": True, "bullets": [
-            "A supervisor routes; each agent has a role, tools and a written decision log.",
-            "The Day 1 pipeline stages are the tools of the first two agents."],
-         "notes": "The Agent Trace page replays every decision."},
-        {"title": "Data", "bullets": [
-            f"BlueGene/L: {bm['parse']['lines_processed']:,} lines, all parsed, "
-            f"{bm['templates']['templates']} message templates, alert labels per line.",
-            f"OpenStack: {om['parse']['lines_processed']:,} lines, all parsed, "
-            f"{om['templates']['templates']} templates, "
-            f"{os_['evaluation']['vm']['positive']} VMs with injected anomalies among "
-            f"{os_['evaluation']['vm']['vms']} held out.",
-            "Learning uses training data only; labels are never model inputs.",
-            "No CPU or memory metrics exist: resource pressure is a keyword proxy."],
-         "notes": "Public Loghub datasets."},
-        {"title": "Results, with baselines", "table": [
-            ["", "LogPulse", "baseline"],
-            ["BGL detection F1 (held-out)", f(ev["test"]["f1"]),
-             f"{f(ev['baselines']['flag_everything']['f1'])} flag everything"],
-            ["OpenStack: listed VMs caught", f"{life['tp']} of 4, {life['fp']} false alarms",
-             f"{os_['evaluation']['vm']['methods']['window detector']['tp']} of 4 by counting messages"],
-            ["BGL prediction PR-AUC (6 h)", f(chosen["test_pr_auc"], 3),
+        {"title": "From logs to what to do next", "bullets": [
+            "Systems write millions of lines; people read them after the outage.",
+            "LogPulse correlates events, predicts risk, suggests actions and answers questions.",
+            "Every claim opens a log line. Every result sits next to a simple baseline."],
+         "notes": "Offline, log text only. 20 seconds."},
+        {"title": "Eight agents, one shared state (LangGraph)", "diagram": True, "bullets": [
+            "A supervisor routes them; each writes down inputs, outputs, timing and why.",
+            "No agent uses an LLM to decide anything. An LLM is optional, for wording only."],
+         "notes": "40 seconds."},
+        {"title": "Correlate and enrich", "table": [
+            ["Grouping events into incidents", "LogPulse", "time only"],
+            ["OpenStack purity (held-out)", f(os_purity), f(os_base, 3)],
+            ["BGL purity (held-out)", f(bgl_purity), f(bgl_base)]],
+         "bullets": [
+            f"Data: {bm['parse']['lines_processed']:,} BlueGene/L and "
+            f"{om['parse']['lines_processed']:,} OpenStack lines, all parsed.",
+            "Linked by instance, request, job and node ids; labels only score it."],
+         "notes": "Strong where ids exist; on BGL barely better than time."},
+        {"title": "Predict: what works and what does not", "table": [
+            ["Held-out result", "LogPulse", "baseline"],
+            ["OpenStack: slow VMs caught", f"{life['tp']} of {vm['positive']}, {life['fp']} false",
+             f"{vm['methods']['window detector']['tp']} of {vm['positive']} by counting"],
+            ["BGL anomaly detection F1", f(ev["test"]["f1"]),
+             f"{f(ev['baselines']['flag_everything']['f1'])} flag all"],
+            ["BGL failure prediction PR-AUC", f(chosen["test_pr_auc"], 3),
              f"{f(pred['base_rate_test'], 3)} chance"],
-            ["BGL root cause, top 1", f"{bgl['rootcause']['windows']['top1']} of "
-             f"{bgl['rootcause']['windows']['with_alerts']}",
-             f"{bgl['rootcause']['windows']['most_errors_baseline']} most-errors rule"]],
-         "bullets": ["Detection works on BGL. Prediction on BGL does not beat chance, and the "
-                     "ranking barely beats a one-line rule."],
-         "notes": "Say the failures out loud; they are on screen anyway."},
-        {"title": "Demo", "images": [("overview_openstack.png", "Health and risk"),
-                                     ("rootcause_openstack.png", "Evidence graph")],
-         "bullets": [], "notes": "Switch to the live dashboard here."},
-        {"title": "A prediction, with why and what next", "images": [
-            ("predictions_openstack.png", "Prediction card")], "bullets": [
-            f"{p['headline']}.", f"Why: {p['why'][0]['text']}.",
-            f"What next: {p['actions'][0]}", f"Afterwards: {p['outcome']}.",
-            f"Warned a median {risk['median_lead_s']:.1f} s before the build ended. "
-            "Only 4 labelled VMs: a promising signal, not an accuracy claim."],
-         "notes": "Every cited line is checked against the data."},
-        {"title": "Impact and limits", "bullets": [
-            f"Useful now: structured search, anomaly evidence, slow-VM warnings, "
-            f"{cited} cited lines with {bad} unverifiable.",
-            "Not shown: failure prediction on BGL, time-to-failure forecasting, early warning "
-            "from trends.",
-            "OpenStack timing was found by looking at the 4 labelled VMs.",
-            "Next: more labelled incidents, host metrics, per-step limits validated on new data."],
-         "notes": "End on what would change our mind."},
+            ["BGL root cause, top 1", f"{held['top1']} of {held['with_alerts']}",
+             f"{held['most_errors_baseline']} most-errors rule"]],
+         "bullets": [f"Weak on BGL today: {', '.join(weak) or 'nothing'}."],
+         "notes": "Say the failures out loud."},
+        {"title": "Predict, explain, recommend", "images": [("slide_incident.png", "Incident View")],
+         "bullets": [
+            f"{p['headline']} ({p['level']}, {p['probability']:.0%}).",
+            f"Why: {p['why'][0]['text']}.",
+            f"Do: {advice['steps'][0]}", f"Afterwards: {p['outcome']}.",
+            f"Median warning {risk['median_lead_s']:.1f} s before the build ended."],
+         "notes": "60 seconds."},
+        {"title": "Live replay and the Advisor", "images": [
+            ("slide_command.png", "Command Center"), ("advisor_openstack.png", "Advisor")],
+         "bullets": [], "notes": "Switch to the live dashboard here. 90 seconds."},
+        {"title": "How it would run in real life", "bullets": [
+            "Shippers (Fluent Bit, Filebeat) → queue (Kafka) → streaming parser and windows",
+            "→ model service → webhooks (Slack, PagerDuty, Jira) → dashboard.",
+            "Built: replay engine, read-only log tailer, dashboard, offline bundle.",
+            "Not built: queue, webhooks, authentication, retraining, drift monitoring."],
+         "notes": "20 seconds."},
+        {"title": "Honest limits and next steps", "bullets": [
+            insights.vm_caveat(vm["positive"]),
+            "No CPU or memory metrics; 'resource pressure' is a keyword proxy.",
+            "Recommendations are playbook suggestions, never executed and not verified.",
+            f"{cited} cited lines checked against their events.",
+            "Next: labelled incidents, host metrics, validate on unseen systems."],
+         "notes": "End on what would change our mind. 30 seconds."},
     ]
 
 
@@ -182,19 +234,19 @@ def box(slide, left, top, width, height, text, fill=None, size=18, colour=INK, b
 
 
 def diagram(slide, top):
-    names = ["Ingestion and Parsing", "Anomaly Detection", "Correlation and Root Cause",
-             "Failure Prediction", "Recommendation and Explanation", "Query"]
-    width, gap = Inches(1.85), Inches(0.2)
+    names = ["Ingestion", "Parsing and Enrichment", "Anomaly Detection", "Root Cause",
+             "Correlation", "Failure Prediction", "Recommend-ation", "Advisor"]
+    width, gap = Inches(1.4), Inches(0.13)
     box(slide, Inches(4.9), top, Inches(3.5), Inches(0.6), "Supervisor", ORANGE, 18, INK, True,
         PP_ALIGN.CENTER, True)
     for i, name in enumerate(names):
         left = Inches(0.55) + i * (width + gap)
-        box(slide, left, top + Inches(1.3), width, Inches(1.1), name, BLUE, 15, WHITE, True,
+        box(slide, left, top + Inches(1.3), width, Inches(1.1), name, BLUE, 13, WHITE, True,
             PP_ALIGN.CENTER, True)
         slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(6.65), top + Inches(0.6),
                                    left + width // 2, top + Inches(1.3))
     box(slide, Inches(0.55), top + Inches(2.55), Inches(12), Inches(0.5),
-        "Shared typed state: events → anomalies → evidence graph → predictions → explanations",
+        "Shared typed state: events → context → anomalies → incidents → risks → actions → answers",
         None, 15, GREY, False, PP_ALIGN.CENTER)
 
 
@@ -226,7 +278,8 @@ def build_pptx(content: list[dict[str, Any]]) -> Path:
             box(slide, Inches(0.6), Inches(5.2), Inches(12), Inches(1.6), bullets, None, 18)
         elif "table" in item:
             add_table(slide, item["table"], top)
-            box(slide, Inches(0.6), Inches(5.0), Inches(12), Inches(1.6), bullets, None, 20)
+            below = top + Inches(0.55 * len(item["table"]) + 0.4)
+            box(slide, Inches(0.6), below, Inches(12), Inches(1.4), bullets, None, 18)
         elif len(images) == 2:
             for i, (path, caption) in enumerate(images):
                 left = Inches(0.5 + i * 6.3)
@@ -234,7 +287,7 @@ def build_pptx(content: list[dict[str, Any]]) -> Path:
                 box(slide, left, Inches(6.8), Inches(6), Inches(0.4), caption, None, 14, GREY)
         elif images:
             box(slide, Inches(0.6), top, Inches(6.0), Inches(5.5), bullets, None, 18)
-            slide.shapes.add_picture(str(images[0][0]), Inches(6.9), top, height=Inches(5.4))
+            slide.shapes.add_picture(str(images[0][0]), Inches(6.8), top, width=Inches(6.2))
         else:
             box(slide, Inches(0.6), top, Inches(12), Inches(5.2), bullets, None, 22)
         slide.notes_slide.notes_text_frame.text = item["notes"]
@@ -261,120 +314,129 @@ def results_md(x: dict[str, Any], t: dict[str, list]) -> str:
     bgl, os_ = x["bgl"]["analysis"], x["os"]["analysis"]
     pred, risk = bgl["prediction"], os_["vm_risk"]
     lead = pred["lead_time"]
-    comp = pred["component_model"]
-    sens = [["horizon (h)", "chance (base rate)", "test PR-AUC"]] + [
-        [str(s["horizon"]), f(s["base_rate"], 3), f(s["test_pr_auc"], 3)] for s in pred["sensitivity"]]
+    ratings = x["bgl"]["ratings"]
     return "\n".join([
-        "# Results", "", "Generated by `make deck` from `reports/<Dataset>/analysis.json`.", "",
+        "# Results", "", "Generated by `make deck` from `reports/<Dataset>/analysis.json`. "
+        "Held-out data unless stated.", "",
         "## Leakage control and split design", "",
-        "- BGL alert tags and OpenStack VM labels are **never model inputs**. Labels are used to "
-        "tune thresholds on training data, as the prediction target, and to score.",
-        "- Anomaly detection: BGL fit and tune on the first 60% of the timeline, test on the last 40%. "
-        "OpenStack fits on the normal logs and tests on the abnormal log plus a held-out normal slice.",
-        f"- Prediction: train 60% / validation 20% / test 20% by time; the last {pred['horizon']} windows "
-        "of train and validation are dropped so targets cannot cross a boundary. Features use past "
-        "windows only (tests check that changing labels or the future changes nothing).",
-        "- Root cause ranking uses only windows up to the incident's first window.",
-        "- VM limits and survival estimates come from normal fit VMs only.",
-        "- Evaluation choices changed after a first look (documented in DAY1.md and below).", "",
+        "- Labels are never model inputs. They tune thresholds on training data, serve as the "
+        "prediction target and score results.",
+        "- BGL: detection fits on the first 60% of the timeline and tests on the rest; prediction "
+        "uses 60% training, 20% validation, 20% test with a gap. OpenStack: normal logs fit, the "
+        "abnormal log plus a held-out normal slice test.",
+        "- Calibration and risk-level thresholds come from validation only. Routine-warning, "
+        "pattern and VM limits come from training only. The replay engine sees only the past.", "",
         "## 1. Anomaly detection", "", md_table(t["detection"]), "", md_table(t["vms"]), "",
-        "OpenStack window-level detection flags nothing (F1 0).", "",
-        "## 2. Prediction (BGL)", "", f"Target: {pred['target']}. {pred['features']} features. "
-        f"Model chosen on validation: {pred['chosen']}. Alarm budget {pred['alarm_budget']:.0%}.", "",
-        md_table(t["prediction"]), "",
-        f"**Verdict: {pred['skill']}.** Alert runs warned: {lead['warned']} of {lead['alert_runs']}; "
-        f"independently scattered random alarms at the same rate would warn about "
-        f"{lead['expected_warned_if_random']}. The first operating point (best F1, no budget) alarmed "
-        "all the time, so the budget was added.", "", md_table(sens), "",
-        f"Per-component risk model: PR-AUC {f(comp['pr_auc'], 3)}; knowing only which component it is "
-        f"gives {f(comp['prior_only_pr_auc'], 3)}; chance {f(comp['base_rate'], 3)}.", "",
-        "## 3. Trend forecasting / time to failure (BGL)", "",
-        f"Indicator: {bgl['forecast']['indicator']}; rolling-origin backtest over "
-        f"{bgl['forecast']['test_origins']} test origins.", "", md_table(t["forecast"]), "",
+        "## 2. Correlation", "", md_table(t["correlation"]), "",
+        "Precision of grouping depends on how many groups each method makes; read it with purity.", "",
+        "## 3. Prediction (BGL)", "", f"Target: {pred['target']}. Model chosen on validation: "
+        f"{pred['chosen']}. Alarm budget {pred['alarm_budget']:.0%}.", "", md_table(t["prediction"]), "",
+        f"**Verdict: {ratings['Prediction']['rating']}.** {ratings['Prediction']['reason']}. "
+        f"{insights.calibration_caution(bgl) or ''}", "",
+        f"Alert runs warned: {lead['warned']} of {lead['alert_runs']} (scattered random alarms at the "
+        f"same rate: about {lead['expected_warned_if_random']}).", "",
+        "## 4. Risk levels", "", md_table(t["levels"]), "",
+        f"BGL levels are cuts on a nearly flat probability. OpenStack levels are {os_['levels']['kind']}.", "",
+        "## 5. Trend forecasting / time to failure (BGL)", "", md_table(t["forecast"]), "",
         f"80% interval coverage on test: {bgl['forecast']['interval_80_coverage']:.0%}. "
-        "**It does not work:** carrying the last value forward has the lowest error, and the trend "
-        "methods' time-to-threshold estimates are mostly wrong.", "",
-        "## 4. Root cause", "", md_table(t["root"]), "",
-        "The ranking is about as good as picking the component with the most errors.", "",
-        f"OpenStack: slowest lifecycle step of the {os_['rootcause']['vms']['listed_vms']} listed VMs: "
-        f"{os_['rootcause']['vms']['slowest_step_counts']}. Qualitative: {os_['rootcause']['vms']['note']}.", "",
-        "## 5. OpenStack in-progress prediction", "", md_table(t["progress"]), "",
-        f"{risk['held_out_vms']} held-out VMs; median warning {risk['median_lead_s']:.1f} s before the "
-        "build finished. **Only 4 labelled VMs, and the pattern was noticed by looking at them: a "
-        "promising signal, not an accuracy claim.**", "",
+        f"**Verdict: {ratings['Forecasting']['rating']}.** {insights.forecast_verdict(bgl['forecast'])}", "",
+        "## 6. Root cause", "", md_table(t["root"]), "",
+        f"**Verdict: {ratings['Root cause']['rating']}** ({ratings['Root cause']['reason']}).", "",
+        f"OpenStack: slowest lifecycle step of the listed VMs: "
+        f"{os_['rootcause']['vms']['slowest_step_counts']}; {os_['rootcause']['vms']['note']}.", "",
+        "## 7. OpenStack in-progress prediction", "", md_table(t["progress"]), "",
+        f"{risk['held_out_vms']} held-out VMs; median warning {risk['median_lead_s']:.1f} s before "
+        f"the build finished. **{insights.vm_caveat(os_['evaluation']['vm']['positive'])}**", "",
+        "## 8. Datasets", "", md_table(t["datasets"]), "",
+        "'Verified' means the parser matched Loghub's reference parse on the 2k sample (and the full "
+        "files for BGL and OpenStack). Samples without labels have no accuracy figures.", "",
         "## Limitations", "",
         "- Log text only; no CPU, memory or traffic measurements.",
-        "- One dataset per scenario; no cross-system validation.",
-        "- 'What next' actions are fixed rules, not verified remedies.",
-        "- Health scores and OpenStack risk are heuristics; BGL component risk is a calibrated "
-        "probability of a model with little skill.",
-        "- The optional LLM path is covered by unit tests of its guard only; it was not run with a key.",
+        "- One system per scenario; no cross-system validation.",
+        "- Recommendations are playbook suggestions, not verified remedies.",
+        "- Correlation confidence, health scores and ratings are hand-set heuristics.",
+        "- The LLM path was tested with a mocked client only; it was never run with a key.",
     ]) + "\n"
 
 
 def demo_script(x: dict[str, Any]) -> str:
     bgl, os_ = x["bgl"]["analysis"], x["os"]["analysis"]
     ev, pred = bgl["evaluation"], bgl["prediction"]
-    chosen = pred["models"][pred["chosen"]]
-    life = os_["evaluation"]["vm"]["methods"]["lifecycle timing"]
-    root = bgl["rootcause"]["windows"]
-    p, risk = x["example"], os_["vm_risk"]
+    vm = os_["evaluation"]["vm"]
+    life, positive = vm["methods"]["lifecycle timing"], vm["positive"]
+    p, advice, risk = x["example"], x["advice"], os_["vm_risk"]
+    ratings = x["bgl"]["ratings"]
+    purity, base, ours, _ = grouping_row(os_)
+    bgl_purity, bgl_base, _, _ = grouping_row(bgl)
+    held = bgl["rootcause"]["windows_test"]
+    high = level_row(bgl, "High")
     lines = x["bgl"]["metrics"]["parse"]["lines_processed"]
+    caveat = insights.vm_caveat(positive)
+    prediction = {"Weak": "BGL failure prediction shows no reliable skill.",
+                  "Partial": "BGL failure prediction shows limited skill.",
+                  "Strong": "BGL failure prediction clearly beats chance."}[ratings["Prediction"]["rating"]]
     return f"""# Demo script
 
-Generated by `make deck`. Numbers come from the run artifacts.
+Generated by `make deck`. Numbers and verdicts come from the run artifacts.
 
-**Before you start:** `make demo`, open the page, choose dataset **OpenStack**, turn on
-*Presenter mode*, and click through each page once so it is cached.
+**Before you start:** `make demo-bundle && make demo`, dataset **OpenStack**, *Presenter mode* on.
+Open Command Center, Incident View and Advisor once so they are cached (the first load takes about 5 s).
 
-## 3 minutes, click by click
+## 3 minutes: logs in, correlate, predict, recommend, ask
 
 | time | click | say |
 |---|---|---|
-| 0:00 | Page *Overview* (OpenStack) | "Six agents read raw logs and report health, risk and evidence. Everything is offline." |
-| 0:20 | *Agent Trace*, drag the slider from 1 to the end | "A supervisor routes between agents. Each writes down what it did and why." |
-| 0:45 | *Root Cause*, incident V1; click the *VM Started* node | "This VM is slow in one step: image to hypervisor start. Every node opens the real log lines." |
-| 1:15 | *Predictions*, the LISTED prediction | "While the VM was still building we warned: {p['why'][0]['text']}. Then: {p['outcome']}." |
-| 1:40 | same page, table at the top | "All {life['tp']} injected VMs are caught, with false alarms too. Four examples is a promising signal, not an accuracy claim." |
-| 2:00 | Dataset **BGL**, *Overview* | "On {lines:,} supercomputer log lines, detection scores F1 {f(ev['test']['f1'])} against {f(ev['baselines']['flag_everything']['f1'])} for flagging everything." |
-| 2:20 | *Predictions* (BGL), the yellow banner | "Here prediction does not work: PR-AUC {f(chosen['test_pr_auc'], 3)} against {f(pred['base_rate_test'], 3)} for chance. We show it rather than hide it." |
-| 2:35 | *Ask*, button *What happens next?* | "Ask in plain language. Answers cite file and line." |
-| 2:50 | stay on the answer | "Next: labelled incidents and host metrics, so prediction has something to learn from." |
+| 0:00 | *Command Center* | "Raw logs go in. Eight agents correlate, predict and recommend, offline." |
+| 0:15 | toggle **Play** at 10x | "This replays held-out data one event at a time; it only knows the past. Watch the warnings and cards appear." |
+| 0:45 | pause; click a service on the health map | "Services are linked by shared request and instance ids. A click shows real lines." |
+| 1:00 | *Next* to *Incident View*, section 2 | "Events for one VM, correlated across services. Grouping purity {f(purity)} against {f(base, 3)} for grouping by time." |
+| 1:20 | sections 1 and 4 | "Why: {p['why'][0]['text']}. Do: {advice['steps'][0]} Then {p['outcome']}." |
+| 1:50 | *Next* to *Advisor*, *What should I do?* | "Answers come from tools, with citations. Nothing is executed." |
+| 2:10 | button *Why is CPU high?* | "There is no CPU metric, and it says so instead of guessing." |
+| 2:30 | *7. Evaluation*, dataset **BGL** | "{prediction} PR-AUC {f(pred['models'][pred['chosen']]['test_pr_auc'], 3)} against {f(pred['base_rate_test'], 3)} for chance. We show it." |
+| 2:50 | stop | "{caveat}" |
 
-## 60-second backup (no live app)
+## 5 minutes (talk plus demo)
 
-Run `make viewer-static` beforehand and open `reports/day1_viewer.html`, dataset OpenStack.
+| time | what |
+|---|---|
+| 0:00-0:20 | Slide 1: the problem |
+| 0:20-1:00 | Slide 2: eight agents |
+| 1:00-1:30 | Slides 3 and 4: correlation and prediction results with baselines |
+| 1:30-4:30 | Live demo, the 3-minute path above |
+| 4:30-5:00 | Slides 7 and 8: real-life design and limits |
 
-1. *Overview*: "Six agents turn raw logs into health, risk and evidence."
-2. *Predictions*, open the entry for VM {p['instance'][:8]}: "Warned during the build; here are the two log lines and the next step."
-3. *Root Cause*: "The slow step, named."
-4. Close: "Detection works on BGL (F1 {f(ev['test']['f1'])}); prediction there does not beat chance; the VM result rests on 4 labelled cases."
+## Backup without the app (60 seconds)
 
-## Likely judge questions, answered honestly
+`make viewer-static` beforehand; open `reports/day1_viewer.html`, dataset OpenStack: *Command
+Center*, *Incident View*, *Advisor*, then *7. Evaluation*.
 
-**Does it predict failures?** On BGL, no: PR-AUC {f(chosen['test_pr_auc'], 3)} against a {f(pred['base_rate_test'], 3)} base rate.
-On OpenStack it warns about slow VM builds a median {risk['median_lead_s']:.1f} s early, which is a narrow thing.
+## Q&A sheet
 
-**Why did prediction fail?** We cannot be sure. Models and a simple error threshold are all near chance on
-validation too, which suggests hourly log counts do not carry the signal for when the next alert starts.
+**Does it predict failures?** On OpenStack it warns about slow VM builds a median {risk['median_lead_s']:.1f} s early
+({life['tp']} of {positive} listed VMs caught). On BGL: {prediction} Detail: {ratings['Prediction']['reason'].removeprefix('no reliable skill: ')}.
 
-**Is 4 of 4 overfitting?** Possibly. Limits come only from normal VMs, but we chose to measure timing after
-seeing those four. It needs new incidents.
+**What was wrong with prediction before?** Calibration had a negative slope and reversed the ranking. It is now
+monotonic. The corrected score is above chance on test, but not on validation, and the interval includes zero.
 
-**Is your root cause right?** On BGL the top component is correct in {root['top1']} of {root['with_alerts']} incidents; picking the one
-with most errors gets {root['most_errors_baseline']}. So it adds little there. The OpenStack step is qualitative.
+**What do High, Medium and Low mean?** OpenStack: the share of training VMs in the same state that ran over.
+BGL: cuts on validation; on held-out data High was right {high['correct']} of {high['flagged']} times, about the base rate.
 
-**Where is the LLM?** Optional. It may choose a query tool or reword text, and anything with a new number or
-file reference is rejected. The demo runs with no key.
+**Is {life['tp']} of {positive} overfitting?** Possibly. Limits come only from normal VMs, but we chose to measure timing
+after seeing labelled VMs.
 
-**Did labels leak into the models?** They are never features. Tests change the labels and the future and
-check that the features do not change.
+**Is correlation any good?** With ids, yes: OpenStack purity {f(purity)} against {f(base, 3)}, although only
+{ours['with_labelled_events']} of {ours['candidates']} candidates hold a labelled event. On BGL: {f(bgl_purity)} against {f(bgl_base)}.
 
-**Does it scale?** The full {lines:,}-line run takes a few minutes on a laptop with about 1 GB of memory; the
-dashboard reads only aggregates.
+**Is the root cause right?** Held-out BGL incidents: top component correct {held['top1']} of {held['with_alerts']}; picking the
+component with most errors gets {held['most_errors_baseline']}.
 
-**What would you do with another week?** Collect labelled incidents, add host metrics, validate the VM rule on
-unseen data, and test the root-cause ranking against known causes.
+**Where is the LLM?** Optional, for intent and wording, with a number check. Tested with a mock, never with a key.
+
+**Would this run in production?** Not as it is. There is a read-only tailer and a replay engine; no queue,
+alerting, authentication, retraining or drift monitoring (docs/DEPLOYMENT.md).
+
+**Does it scale?** {lines:,} lines take a few minutes on a laptop with under 2 GB of memory, in chunks.
 """
 
 

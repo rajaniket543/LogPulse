@@ -15,3 +15,7 @@ plotly
 python-pptx
 # only for `make screenshots` (uses an installed Chrome)
 playwright
+# PNG downloads of charts (needs an installed Chrome)
+kaleido
+pyyaml
+joblib

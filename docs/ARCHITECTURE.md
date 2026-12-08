@@ -1,61 +1,566 @@
-# Architecture
+# How LogPulse is built
 
-## Agents
+Sections 2, 3 and 5 describe the code as first reviewed (commit `8e513b8`); **section 0 lists what
+Day 2 changed and takes precedence**. Sections 1, 4, 6 and 7 are current.
 
-```mermaid
-flowchart LR
-  S((Supervisor)) -.-> I[Log Ingestion and Parsing]
-  S -.-> D[Anomaly Detection]
-  S -.-> R[Correlation and Root Cause]
-  S -.-> P[Failure Prediction]
-  S -.-> E[Recommendation and Explanation]
-  S -.-> Q[Query]
-  I --> D --> R --> P --> E --> Q
+Contents: [0 Day 2](#0-day-2-changes) · [1 Structure](#1-structure) ·
+[2 Data flow](#2-architecture-and-data-flow) · [3 Techniques](#3-models-and-techniques) ·
+[4 Agents](#4-agents) · [5 Evaluation](#5-evaluation) · [6 Dashboard](#6-dashboard-and-demo) ·
+[7 Gaps](#7-honest-gaps) · [Deployment](DEPLOYMENT.md)
+
+## 0. Day 2 changes
+
+| area | now | code |
+|---|---|---|
+| Event schema | version 3 adds `request_id` | `io.EVENT_COLUMNS` |
+| Stack traces | OpenStack trace lines fold into the record that raised them | `parse._in_trace` |
+| Calibration | Platt slope floored at 0.001, fit on validation; skill needs a gain on validation and a test interval above zero | `predict.RiskModel.calibrate`, `bootstrap_gain` |
+| Citations | the cited line must contain the parsed event's message | `explain.verify` |
+| Health baseline | training windows only | `health.health_table` |
+| Cache | reuse needs the same inputs, config, schema and code hash | `ingestion.cached_summary` |
+| Enrichment | service, node, midplane, job, request, instance, version, severity; dependency links | `enrich.run` → `enriched.parquet`, `services.json` |
+| Correlation | ids within time gaps, template lift on training windows (BGL), routine warnings ignored | `correlate.correlate` → `correlations.json`, `timelines.parquet` |
+| Risk | six patterns with training limits; High/Medium/Low | `risk.py` → `levels.json` |
+| VM probability | share of training VMs in the same state that ran over | `risk.vm_state_probabilities` |
+| Recommendations | versioned playbooks, fire only with their evidence | `recommend.py`, `config/playbooks/` → `recommendations.json` |
+| Advisor | seven tools, context for follow-ups, number check, optional LLM | `advisor.py`, `llm.py` |
+| Streaming | event-by-event replay with the fitted model; log tailer | `stream.py`, `worker.py` |
+| Parsers | `hdfs`, `apache`, `hadoop` now verified on Loghub 2k samples | `formats/` |
+
+## 1. Structure
+
+```
+LogPulse/
+├── Makefile                 all entry points (section 2.2); exports PYTHONPATH=src
+├── Dockerfile, docker-compose.yml, .dockerignore   dashboard-only image (never built)
+├── requirements.txt         full development set, unpinned minimums
+├── requirements-demo.txt    pinned dashboard runtime, used by the Dockerfile
+├── .streamlit/config.toml   light and dark theme, no usage statistics
+├── src/logpulse/
+│   ├── cli.py               commands: list, datasets verify, day1, demo, analyze
+│   ├── config.py            Config dataclass and DATASET_DEFAULTS (not all thresholds, see 7.3)
+│   ├── agent.py             Day 1 pipeline: 12 stages, PipelineState
+│   ├── state.py             AnalysisState and per-agent result dataclasses, trace writer
+│   ├── agents/              supervisor, ingestion (+detection), rootcause, prediction, explain, query
+│   ├── formats/             16 log parsers, a generic fallback and the registry
+│   ├── discover.py, datasets.py, labels.py     find files, verify them, load labels
+│   ├── parse.py, io.py, events.py              streaming parse, schema, cleaning, event types
+│   ├── templates.py, latency.py, split.py      template mining, endpoint p95, fit/test split
+│   ├── metrics.py, anomaly.py, evidence.py     windows, detectors, cited lines
+│   ├── evaluate_labeled.py, evaluate.py        labelled scoring; synthetic injection
+│   ├── lifecycle.py, vm_scoring.py, vmrisk.py  OpenStack VM timing, scoring, in-progress alarm
+│   ├── aggregate.py, evidence_graph.py         per window and component totals; root cause
+│   ├── predict.py, forecast.py, health.py      risk models, trend forecast, health tiles
+│   ├── recommend.py, query.py, llm.py          "what next" rules, questions, optional LLM
+│   ├── enrich.py, correlate.py, risk.py        context, incident candidates, patterns and levels
+│   ├── advisor.py, stream.py, worker.py        questions; replay engine; log tailer
+│   ├── insights.py, reflag.py, exports.py      verdicts from numbers; re-thresholding; chart data
+│   └── report.py, charts.py, mdhtml.py, artifacts.py, synthetic.py   output and test data
+├── app/
+│   ├── app.py               Streamlit dashboard: 3 live pages, 10 story sections, 3 extra pages
+│   ├── day2.py              Command Center, Incident View, Advisor, Day 2 evaluation
+│   ├── story.py             the ten sections, written once for dashboard and static page
+│   ├── story_view.py, story_charts.py   the two renderers; chart style and colours
+│   ├── day1_viewer.py       the "Day 1 Details" tabs
+│   ├── charts_ui.py         tiles, heatmap, line charts, graph drawing (networkx layout)
+│   ├── viewer_data.py       read-only loading; LOGPULSE_BUNDLE switches the data root
+│   └── build_static.py      self-contained HTML backup
+├── scripts/                 make_bundle, make_deck, screenshots, check_links
+├── tests/                   11 test modules, synthetic fixtures, one real-line fixture
+├── docs/                    this file, results, demo script, presentation, checklists, screenshots
+├── reports/<Dataset>/       tracked: report.md, metrics.json, analysis.json, agent_trace.*, charts
+├── data/raw/                your logs (ignored by git)
+└── data/processed/<Dataset>/   generated artifacts (ignored by git)
 ```
 
-LangGraph runs the graph (`src/logpulse/agents/supervisor.py`); without it the same routing runs as
-a plain loop. The supervisor picks the first agent whose result is missing from the shared state.
+Git branches: `full-demo` (current, same as `origin/full-demo`), `day1` (local only), `main`
+(`origin/main` is `368e1a5`, the merge of pull request #1 from `full-demo`).
 
-| agent | role | tools | output on the state |
-|---|---|---|---|
-| Log Ingestion and Parsing | find, parse, structure | Day 1 stages discover to templates | `IngestionResult` |
-| Anomaly Detection | window, detect, score | Day 1 stages metrics to summarize | `DetectionResult` |
-| Correlation and Root Cause | evidence graph, ranking | `aggregate`, `evidence_graph.*` | `RootCauseResult` |
-| Failure Prediction | risk, forecast, VM progress | `predict`, `forecast`, `vmrisk`, `health` | `PredictionResult` |
-| Recommendation and Explanation | why, evidence, what next | `contributions`, `actions`, `verify`, `polish` | `ExplanationResult` |
-| Query | answer questions | `query.*` | `QueryResult` |
+Last 15 commits, newest first:
 
-Shared state: `AnalysisState` in `src/logpulse/state.py`. Every action is a `TraceStep` (agent,
-action, reason, tool, seconds), written to `reports/<Dataset>/agent_trace.{json,md}`.
+```
+8e513b8 Refresh run results, agent traces and analysis summaries
+f52ed43 Document architecture and final checklist
+c2fb3ad Add deck generator, presentation, demo script and results
+8e21dce Keep the Day 1 pipeline trace separate from the agent trace
+b98e830 Add demo bundle, Docker files, screenshots script and make targets
+3c862ee Add dashboard with health, replay, predictions, evidence graph, chat and trace
+63aeea3 Add six-agent LangGraph with supervisor, query router and analyze command
+5904b55 Add evidence graph, prediction, forecasting, VM risk and recommendations
+5ac1b00 Refresh Day 1 results, candidate signals and track chart images
+0857989 Update Day 1 docs and add viewer checklist
+c1d5b0f Paginate the viewer, add per-VM view, static fallback and link checker
+7f32026 Keep the spike rule, hold out active normal data and report VM and k results
+29fc645 Add OpenStack VM lifecycle timing and VM-level scoring
+6ced787 Add curated Day 1 results for OpenStack and BGL
+d856f21 Document formats, design, checklist and checkpoint
+```
 
-## Data flow
+## 2. Architecture and data flow
 
 ```mermaid
 flowchart TD
-  raw[data/raw logs] --> ev[events.parquet + templates.csv]
-  ev --> win[windows.csv]
-  win --> det[anomalies, held-out scores]
-  ev --> agg[agg_components / nodes / templates]
-  agg --> rc[rootcause.json]
-  win --> pred[prediction.json, forecast.json, risk_windows.parquet]
-  agg --> health[health.parquet]
-  rc --> expl[predictions.json]
-  pred --> expl
-  det --> ui[dashboard, chat, deck]
-  expl --> ui
-  health --> ui
-  ui --> bundle[demo/bundle: no raw logs]
+  raw[("data/raw/&lt;Dataset&gt;")] -->|discover, profile, plan| parse[parse.run_parse]
+  parse --> ep[("events_parsed.parquet")]
+  ep -->|split.make_split, templates.run_templates| ev[("events.parquet + templates.csv")]
+  ev -->|metrics.compute_windows| win[("windows.csv")]
+  win -->|anomaly.detect, evidence.attach| sum[("summary.json, metrics.json,<br/>anomalies.json, report.md")]
+  ev -->|lifecycle.analyse| vm[("vm_lifecycle.csv/json")]
+  ev -->|aggregate.aggregate| agg[("agg_*.parquet")]
+  agg -->|evidence_graph| rc[("rootcause.json")]
+  agg -->|health.health_table| hl[("health.parquet")]
+  win -->|predict.train, forecast.run| pr[("prediction.json, risk_windows.parquet,<br/>forecast.json")]
+  ev -->|vmrisk.run| vr[("vm_risk.json")]
+  pr --> ex[("predictions.json")]
+  vr --> ex
+  rc --> ui[app/app.py]
+  hl --> ui
+  ex --> ui
+  sum --> ui
+  ui -.->|scripts/make_bundle.py copies artifacts| bundle[("demo/bundle")]
 ```
 
-## Event schema (version 2)
+### 2.1 Steps
 
-`dataset, source_file, line_no, ts, ts_source, level, component, host_or_node, pid, entity_id,
-message, template_id, label, raw_label, latency_ms, error_code, resource, event_types`
+Stages 1 to 12 are `NODES` in `agent.py:497`. Paths below are under `data/processed/<D>/` or
+`reports/<D>/`.
 
-`label` and `raw_label` are never model inputs.
+| # | module and function | input | output |
+|---|---|---|---|
+| 1 | `agent.node_discover` → `discover.discover` | `data/raw/<D>/` | file list, cache key (inputs, config, schema, code hash) |
+| 2 | `agent.node_profile` → `discover.profile` | first 2,000 lines, tail, line count | format and score per file |
+| 3 | `agent.node_plan` (`agent.py:139`) | profile | parser, window size, detector list |
+| 4 | `agent.node_parse` → `parse.run_parse` | raw files | `events_parsed.parquet`, `parse_meta.json` |
+| 5 | `agent.node_selfcheck` (`agent.py:201`) | timestamp rate | keeps, or retries with other parsers |
+| 6 | `agent.node_split` → `split.make_split` | file time ranges | which events may be learned from |
+| 7 | `agent.node_templates` → `templates.run_templates` | parsed events | `events.parquet`, `templates.csv`, `templates_meta.json` |
+| 8 | `agent.node_metrics` → `metrics.compute_windows` | events | `windows.csv`, `component_windows.csv` |
+| 9 | `agent.node_anomalies` → `anomaly.detect`, `early_warnings`, `evidence.attach` | windows | episodes, warnings, cited lines |
+| 10 | `agent.node_evaluate` → `evaluate_labeled` or `evaluate` | labels | held-out scores |
+| 11 | `agent.node_lifecycle` → `lifecycle.analyse`, `vm_scoring.score` | OpenStack events | `vm_lifecycle.csv`, `.json` |
+| 12 | `agent.node_summarize` | all of the above | `anomalies.json`, `early_warnings.json`, `report.md`/`.html`, `summary.json`, `metrics.json`, `pipeline_trace.*`, charts |
+| 13 | `RootCauseAgent.work` | events, windows | `agg_{components,nodes,templates}.parquet`, `rootcause.json` |
+| 14 | `PredictionAgent.work` | aggregates, windows or VMs | `health.parquet`; BGL: `prediction.json`, `risk_windows.parquet`, `forecast.json`; OpenStack: `vm_risk.json` |
+| 15 | `ExplanationAgent.work` | model or VM alarms | `predictions.json` |
+| 16 | `supervisor.write_analysis` | the files above | `reports/<D>/analysis.json`, `agent_trace.{json,md}` |
 
-## Offline and LLM
+### 2.2 Commands
 
-Everything runs without a network or key. With `--llm` and `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`,
-the model may choose a query tool or reword an explanation. Reworded text containing a number or
-`file:line` that is not in the source facts is discarded.
+| command | what runs |
+|---|---|
+| `make setup` | creates `.venv`, installs `requirements.txt` and the package |
+| `make verify` | `datasets.verify` → `data/manifest.json` |
+| `make day1` | `cli.cmd_day1` → `agent.run_dataset` (stages 1–12), then `report.write_day1`. **Default cap 1,000,000 lines** (`config.py:17`); use `ARGS="--max-lines 0"` for all of BGL |
+| `make analyze` | `cli.cmd_analyze` → `supervisor.run_analysis` (stages 1–16, no line cap, may reuse Day 1 outputs, see 4.4) |
+| `make demo-synthetic` | Day 1 on generated data (`cli.cmd_demo`) |
+| `make viewer` / `make demo` | `streamlit run app/app.py`, from the repository or from `demo/bundle` |
+| `make demo-bundle`, `viewer-static`, `deck`, `screenshots`, `check-links`, `fixtures`, `test`, `docker-demo` | the matching script, pytest, or `docker compose up --build` |
+
+### 2.3 Event schema, version 2
+
+`io.EVENT_COLUMNS` (`io.py:24`), types from `io._arrow_schema`, `SCHEMA_VERSION = 2`.
+
+| column | type | meaning |
+|---|---|---|
+| `dataset` | string | dataset name |
+| `source_file` | string | path relative to the dataset folder |
+| `line_no` | int64 | 1-based line in that file |
+| `ts` | timestamp (µs) | event time; line order as a pseudo-time if the file has none |
+| `ts_source` | string | `parsed`, `inferred` or `line_order` |
+| `level` | string | DEBUG, INFO, WARN, ERROR, FATAL, UNKNOWN |
+| `component` | string | module or facility |
+| `host_or_node` | string | host, where the format has one |
+| `pid` | int64 | process id |
+| `entity_id` | string | VM, node, block, container or request id |
+| `message` | string | text, at most 4,000 characters |
+| `template_id` | int32 | message template |
+| `label` | int8 | 1 anomalous, 0 normal, null unknown. Evaluation only |
+| `raw_label` | string | original label or BGL alert category |
+| `latency_ms` | float64 | response time where present |
+| `error_code` | string | HTTP status ≥ 400, BGL `type.component`, errno or exit code |
+| `resource` | string | instance, path, block or node |
+| `event_types` | string | comma-joined tags (3.2) |
+
+### 2.4 Format detection
+
+`formats/registry.py`: `score_formats` takes up to 2,000 non-blank, non-indented lines and scores
+each of the 16 formats by the share its regex and builder parse. `detect` picks the best; a parser
+registered for the dataset's name wins if within 0.02 of the best and at least 0.5. Below 0.5 it
+returns `generic` (`formats/generic.py`), which searches for an ISO, syslog or epoch timestamp and
+a level word. `agent.node_selfcheck` retries with the next best parser and `generic` when fewer
+than 90% of lines get a timestamp.
+
+| status | parsers |
+|---|---|
+| `verified=True` | `openstack`, `bgl` |
+| `verified=False` | `thunderbird`, `zookeeper`, `hadoop`, `windows`, `hdfs`, `spark`, `android`, `healthapp`, `apache`, `proxifier`, `linux`, `mac`, `openssh`, `hpc`, `generic` |
+
+Verification evidence: `tests/test_real_formats.py::test_whole_sample_matches_loghub_reference`
+(skips if `data/sample/loghub_2k/` is absent; it is present on this machine). The other parsers have
+been tested only on lines written by `synthetic.py`.
+
+### 2.5 Large files
+
+- `io.iter_lines` streams line by line; lines are cut at 8,000 characters (`io.MAX_LINE_CHARS`),
+  messages at 4,000 (`parse.MAX_MESSAGE`). `io.count_lines` reads 1 MB blocks.
+- Events are written in chunks of 50,000 rows (`config.py:22`) through `io.EventWriter`, to a
+  temporary file that is renamed on success. Later stages read with `iter_events`;
+  `aggregate.aggregate` uses 200,000-row chunks.
+- `max_lines` takes a contiguous head per file (`parse.line_quotas`); `--time-slice` takes times or
+  line percentages; `--sample-every` thins. `analyze` sets `max_lines=0`
+  (`agents/ingestion.py:62`).
+- `large_file_gb = 3.0` only sets a `large_file` flag in `parse_meta.json`; nothing reads it.
+- Templates train on the first 300,000 fit events; the masked-message cache holds 200,000 entries.
+
+Measured, from `reports/<D>/metrics.json` → `runtime` (Day 1 stages only):
+
+| dataset | input | seconds | peak memory |
+|---|---|---|---|
+| BGL | 743,185,031 bytes (709 MiB), 4,747,963 lines | 175.4 (parse alone 87.8) | 1,112 MB |
+| OpenStack | 3 files, 207,820 lines | 17.3 | 687 MB |
+
+README states about 3 minutes and 1.3 GB for `make analyze` on BGL from raw. No artifact records
+that figure.
+
+## 3. Models and techniques
+
+### 3.1 Template mining
+
+`templates.run_templates` (`templates.py:90`). `make_miner` (`templates.py:86`) uses **drain3** if
+importable, else `MaskingMiner`. **The real runs used drain3** (0.9.11): `templates_meta.json` and
+`reports/<D>/metrics.json` → `templates.engine = "drain3"`; 375 templates (BGL), 56 (OpenStack).
+The agent trace does not record the engine.
+
+- Before drain3, `templates.mask` replaces block ids, UUIDs, IPs, hex, paths and numbers with `<*>`
+  (first 600 characters).
+- `drain_sim_th = 0.5`, `drain_max_clusters = 20,000` (`templates.py:65-69`).
+- Training uses fit events (300,000 for BGL, 161,971 for OpenStack). In the second pass,
+  `DrainMiner.apply` calls `learn` for any message that matches nothing, **including held-out
+  messages**, so the template set is not strictly fit-only.
+
+### 3.2 Cleaning and event tagging
+
+- `events.clean_line`: strips ANSI and control characters, collapses inner whitespace, drops blank
+  and banner lines. Real runs: BGL 12 lines changed, OpenStack 128; none dropped.
+- `events.classify`, patterns at `events.py:19-36`:
+
+| type | rule |
+|---|---|
+| error | level ERROR or FATAL, or HTTP 5xx |
+| warning | level WARN |
+| restart | restart, reboot, shut(ting) down, starting up, startup |
+| timeout | timeout, time-out, timed out |
+| retry | retry, retries, retrying, reattempt |
+| connection_failure | connection/socket/link near refused, reset, lost, fail…; broken pipe; no route to host |
+| slow_request | latency above the p95 of the same endpoint (so about 1 in 20 requests by construction) |
+| resource_pressure | out of memory, disk full, no space left…; or memory/CPU/swap/disk **plus** exhaustion wording |
+
+- Key-event templates: `templates.KEY_EVENT_PATTERN` (fail, exception, timeout, timed out, refused,
+  denied, abort, kill, restart, unavailable, retry, panic, fatal, lost, corrupt).
+
+### 3.3 Window size
+
+`agent.node_plan`: `DATASET_DEFAULTS` (`config.py:71`) gives OpenStack 60 s and BGL 3,600 s when the
+span holds at least 100 such windows. Otherwise `metrics.choose_window` picks a round size giving
+300–3,000 windows, closest to min(1000, max(300, events/20)). Without timestamps, windows are line
+counts. Real runs: 5,155 windows (BGL), 3,864 (OpenStack).
+
+### 3.4 Fit and test split
+
+`split.make_split`. OpenStack (file names contain normal/abnormal): fit on the normal files except
+the last 20% of the latest one's events; test on the abnormal log plus that slice. Labelled data
+otherwise (BGL): first 60% of the timeline fits, the rest tests. Unlabelled: everything.
+
+### 3.5 Anomaly detection (`anomaly.py`)
+
+| piece | implementation | values |
+|---|---|---|
+| Baseline | `anomaly.baseline`: median and 1.4826·MAD on non-empty fit windows | scale floors: counts max(1, √median); rates 0.02; latency max(0.1, 0.1·median) |
+| Robust z-score | `detect`, numpy | z > `z_threshold` (default 3.5) and support ≥ `min_events` (default 3) |
+| EWMA chart | `_ewma_flags`, causal, flagged values clipped | α = 0.1, k = 4 (`config.py:41-42`) |
+| IsolationForest | `_iforest_flags`, scikit-learn, 100 trees, seed 7, 12 features | threshold = 98th percentile of fit scores. **It exists and runs but never flags a window**; it only adds 0.15 to confidence |
+| New templates | metric `new_templates` (`metrics.compute_windows`); first 5% of fit windows ignored | same z/EWMA test |
+| Endpoint latency | `latency.LatencyBaseline`: p95 per method and normalised URL, ≥ 20 samples | window metric = p95 of latency ÷ endpoint p95 |
+
+Fifteen metrics (`anomaly.METRICS`) fall into six **signal groups**: errors, volume, novelty,
+latency, restarts, resource.
+
+**Spike or anomaly** (`build_episodes`, `anomaly.py:170`): consecutive flagged windows form an
+episode; it is an anomaly if it lasts ≥ `consecutive_k` (3) windows **or** reaches ≥ 2 signal groups
+(`min_signals`) in a window. Otherwise `transient_spike`.
+
+**Severity and confidence** (`grade`, `anomaly.py:189`), heuristics, not probabilities:
+
+- confidence = 0.35 + 0.15·(groups − 1) + 0.15 if IsolationForest agrees + 0.2·min(1, length/k),
+  capped at 0.95 (0.4 for spikes).
+- critical: z ≥ 15, or FATAL present and length ≥ k. high: z ≥ 8 or length ≥ 2k.
+  medium: z ≥ 5 or length ≥ k. else low.
+
+**How thresholds were chosen** (`evaluate_labeled.tune`, grid at `evaluate_labeled.py:14-18`): z in
+{0.5, 1.5, 2.5, 3.5, 5, 8}, min events {1, 3}, k {2, 3}, maximising F1 on **fit windows only**.
+
+| dataset | z | k | min events | how |
+|---|---|---|---|---|
+| BGL | 2.5 | 3 | 1 | tuned, fit F1 0.585 |
+| OpenStack | 3.5 | 3 | 3 | defaults: no positive labels in fit data |
+
+EWMA, IsolationForest, severity and floor values were set by hand and never tuned. k = 1 was
+excluded from tuning on purpose (`evaluate_labeled.py:15`).
+
+### 3.6 OpenStack lifecycle detector
+
+`lifecycle.analyse`: per VM, durations of build, running, delete and total from four log markers.
+Limit = 99th percentile (`config.py:33`) of normal fit VMs. A VM is flagged if any phase exceeds its
+limit. Limits: build 22.28 s, running 8.40 s, delete 1.73 s, total 31.64 s.
+
+### 3.7 Early warnings
+
+`anomaly.early_warnings`: for 9 metrics, over the last 12 windows (`trend_len`): rise between first
+and last thirds ≥ 2 robust scales (`trend_min_rise`), at least 10 active windows, then a one-sided,
+tie-corrected **Mann-Kendall** test (`mann_kendall`, normal approximation) at p < 0.01. No
+multiple-testing correction. Windows inside a detected anomaly are skipped. Nearby triggers merge.
+Lead = next detected anomaly start − raised − 1, within `warning_horizon` (BGL 12, OpenStack 10).
+Scoring against labels is `evaluate_labeled.early_stats`.
+
+### 3.8 BGL failure prediction (`predict.py`)
+
+- **Target** (`target`): an alert run *starts* in windows t+1 … t+6 (`HORIZON`). An alert window has
+  at least one labelled line.
+- **43 features** (`features`), from windows ≤ t: log counts of volume, errors, fatals, warns,
+  key_events, restarts, timeouts, retries, connection_failures, resource_pressure, new_templates,
+  unique_templates; error and warn rate; 3, 6 and 24-window sums of five counts; 12-window slopes of
+  errors and key events; bursts in last 24; windows since a burst; error and event counts for the
+  5 busiest training components.
+- **Models**: `LogisticRegression(C=0.1)` after `StandardScaler`, and
+  `HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=150,
+  min_samples_leaf=40, random_state=7)` (`predict.py:189-195`). Baseline: threshold on errors in the
+  last 6 windows.
+- **Split** (`splits`): train 60%, validation 20%, test 20% of windows by time, dropping the last 6
+  windows of each part. Empty windows are included (408 of 1,025 test windows are empty, review
+  check).
+- **Calibration** (`RiskModel.calibrate`, `predict.py:143`): logistic regression on the model's
+  logit, fit on validation. **The slope is not constrained to be positive** (7.1).
+- **Operating point** (`best_threshold`): best validation F1 among thresholds that alarm on at most
+  30% of validation windows (`ALARM_BUDGET`).
+- **Model choice**: highest validation PR-AUC (`predict.py:216`): gradient boosting.
+- **Explanations** (`contributions`): occlusion, replacing one feature with its training median.
+- **Component risk** (`component_risk`): one pooled logistic model over the 8 busiest components,
+  calibrated the same way. It feeds the health tiles.
+- Baselines reported: flag everything, random at the same alarm rate, error threshold, and for the
+  component model, component identity only.
+
+### 3.9 Forecasting (`forecast.py`)
+
+Series: log(1 + errors in the last 6 windows). Methods: last value (baseline), straight line over
+12 points, damped Holt (α 0.5, β 0.2, damping 0.9, last 72 points). Horizon 12. Method chosen by
+validation MAE, scored by rolling-origin backtest on the last 20%. Threshold = 90th percentile of
+the training series. **Time to threshold** = first forecast step at or above it, from origins
+currently below; correct if within 2 windows of the real crossing. The 80% band is the 10th–90th
+percentile of validation residuals per step.
+
+### 3.10 Root cause (`evidence_graph.py`)
+
+**Ranking** (`rank`, `evidence_graph.py:37`) uses the 4 windows ending at the incident's first
+window:
+
+score = 0.4·share of errors + 0.3·earliness of first error + 0.3·min(1, log1p(lift)/log 50)
+
+lift = count ÷ (usual fit-window rate × windows + 1). Falls back to event counts if there are no
+errors. The weights are hand-set; nothing is learned.
+
+**Incident graph** (`incident_graph`), top 4 components:
+
+| nodes | edges (weight) |
+|---|---|
+| incident, component, template ("event"), hardware node ("entity") | component → incident `co-occurs` (score); template → component `same-entity` (share of events); node → component `same-entity` (errors ÷ count); component → component `precedes` (1/(1 + gap/3600)) |
+
+**VM graph** (`vm_graph`): VM, lifecycle events, request ids, services; `same-entity`,
+`same-request` and `precedes` (all 1.0), service → event `co-occurs` (share of excess time).
+`rank_vm` orders lifecycle steps by seconds over the normal median. Steps map to services by a fixed
+table (`STEPS`); neutron is marked "inferred". Graphs are plain dicts; networkx only lays them out
+for drawing (`charts_ui.network`).
+
+### 3.11 OpenStack in-progress alarm (`vmrisk.py`)
+
+From normal fit VMs: p99 build time (22.28 s), p99 time to "VM Started" (15.22 s), and the share of
+builds still running after t seconds. Alarm when "VM Started" is missing at 15.22 s, or when
+P(over limit | still running) reaches 0.5, which happens at 22.04 s. The second rule fires only
+just before the limit, so the useful warning comes from the first.
+
+### 3.12 Health and risk (`health.py`)
+
+Over the last 6 windows, per component:
+
+- error_share = errors ÷ events
+- pressure = min(1, mean errors per window ÷ (p99 errors in the first 60% of windows + 1))
+- health = round(100 × (1 − (error_share + pressure)/2))
+- risk: BGL, the component model; otherwise `heuristic_risk` = 1 − health/100, and for nova-compute
+  at least the share of recent VMs that alarmed.
+
+Tile levels (`charts_ui.level`): high if health < 60 or risk ≥ 0.6; watch if < 85 or ≥ 0.3.
+
+### 3.13 Recommendations
+
+`recommend.RULES` (`recommend.py:8`): 15 regular expressions, each with one fixed sentence, matched
+against component names, template text and step names (`actions`, first rule per signal, at most 3).
+VM predictions always pass `[step, "nova-compute", "neutron vif"]` (`agents/explain.py:182`).
+
+### 3.14 Questions and the optional LLM
+
+- Intents (`query.INTENTS`, `query.py:229`): compare, evidence, forecast, what_next, service_risk,
+  root_cause (same handler as why), why, top_errors, overview. First regex match wins; default
+  overview. A dataset named in the question overrides the selected one.
+- `query.route_llm`: only with `use_llm` and a key. The model is asked to **reply with JSON**
+  naming a tool; this is not the API's tool-calling feature. The name must be in `TOOLS`; errors
+  fall back to keywords. The answer text still comes from the tool. The dashboard never enables it
+  (`app.py:328`); only `analyze --ask --llm` does.
+- `recommend.polish` rewords up to 5 prediction summaries; `grounded` rejects any new number or
+  `.log:line`. It does not check non-numeric claims.
+- `llm.narrative` (Day 1 report) discards text with missing or unknown evidence ids.
+- Default models (`llm._complete`): `claude-sonnet-5-5`, else `gpt-4o-mini`. No run used a key.
+
+## 4. Agents
+
+```mermaid
+flowchart TD
+  start((entry)) --> S{supervisor<br/>route}
+  S -->|1| I[ingestion] --> S
+  S -->|2| N[parsing and enrichment] --> S
+  S -->|3| D[anomaly detection] --> S
+  S -->|4| R[root cause] --> S
+  S -->|5| C[correlation] --> S
+  S -->|6| P[failure prediction] --> S
+  S -->|7| M[recommendation] --> S
+  S -->|nothing missing| END((END))
+  END -.->|if a question was asked| A[advisor]
+```
+
+`agents/supervisor.py`: `route` returns the first entry of `PLAN` whose state field is empty, so
+the order is fixed. LangGraph wires it; without LangGraph a loop does the same. The Advisor runs
+after the results are written. **No agent uses an LLM to decide anything.**
+
+| agent | calls | writes |
+|---|---|---|
+| Log Ingestion | Day 1 discover to split | `events_parsed.parquet` |
+| Parsing and Enrichment | Day 1 templates, `enrich.run` | `events.parquet`, `enriched.parquet`, `services.json` |
+| Anomaly Detection | Day 1 metrics to summarize | `summary.json`, `anomalies.json` |
+| Root Cause | `aggregate`, `evidence_graph` | `rootcause.json` |
+| Correlation | `correlate.correlate` | `correlations.json`, `timelines.parquet` |
+| Failure Prediction | one of `VMPredictor`, `WindowPredictor`, `PatternPredictor` (`PREDICTORS`) | `predictions.json`, `levels.json`, `model.joblib`, `health.parquet` |
+| Recommendation | `recommend.recommend` | `recommendations.json` |
+| Advisor | `advisor.ask` | answer and trace |
+
+A new dataset plugs into prediction by matching a predictor's `applies`. Each trace step records
+inputs, outputs, tool, reason and seconds (`reports/<D>/agent_trace.{json,md}`).
+
+## 5. Evaluation
+
+### 5.1 Definitions as coded
+
+| metric | definition | where |
+|---|---|---|
+| precision, recall, F1 | TP/(TP+FP), TP/(TP+FN), 2TP/(2TP+FP+FN) | `evaluate_labeled.scores`, `predict.binary_scores` |
+| false-alarm rate | FP/(FP+TN) | same |
+| window truth | window holds ≥ 1 positive line; unlabelled windows unscored; mixed fit/test windows excluded | `window_truth`, `split_masks` |
+| detection baselines | expected scores of flagging all, or at random as often | `evaluate_labeled.baselines` |
+| detection credit | a whole anomaly episode counts as predicted, **including its first windows before k was reached** (scored after the fact) | `evaluate_labeled.predictions` |
+| PR-AUC | scikit-learn `average_precision_score`; chance = base rate | `predict.train` |
+| prediction lead time | per alert run starting in test, earliest alarm in the 6 windows before | `predict.lead_times` |
+| MAE | mean absolute error of the log indicator over all origins and steps | `forecast.run` |
+| VM counts | held-out VMs; positive = listed; window method flags if an episode overlaps the VM's lifetime | `vm_scoring.score` |
+| VM alarm | scored against "build over limit" and against listed VMs; lead = build time − alarm time | `vmrisk.run` |
+| root-cause accuracy | truth = component with most alert lines in the incident; top-1 and top-2 | `rootcause.validate_windows` |
+| citation check | cited `file:line` exists in parsed events (7.2) | `explain.verify` |
+
+### 5.2 Leakage controls and the tests that enforce them
+
+| control | test |
+|---|---|
+| features use no labels and no future windows | `test_agents.py::test_features_use_neither_labels_nor_the_future` |
+| feature names containing label, alert or fit_ raise an error | `predict.FORBIDDEN` (name check only) |
+| split gap so targets do not cross parts | `test_agents.py::test_target_and_split` |
+| test data cannot change tuned thresholds or baselines | `test_detection.py::test_temporal_split_has_no_leakage` |
+| held-out normal slice is a share of events | `test_events.py::test_file_split_holds_out_a_share_of_events_not_of_time` |
+| ranking ignores later windows | `test_agents.py::test_ranking_ignores_the_future` |
+| VM alarm uses only what is visible | `test_agents.py::test_vm_alarm_uses_only_what_is_visible` |
+| lifecycle limits come only from the VMs given | `test_lifecycle.py::test_limits_come_only_from_the_vms_given` |
+| reworded text cannot add numbers or references | `test_agents.py::test_llm_text_must_be_grounded` |
+
+Not controlled by any test: template learning on held-out messages (3.1) and the health baseline
+(7.3).
+
+### 5.3 Recorded results
+
+From `reports/<D>/metrics.json` and `analysis.json`.
+
+| area | method | result |
+|---|---|---|
+| BGL detection (1,454 test windows, 223 positive) | LogPulse | P 0.424, R 0.830, F1 0.561, FAR 0.204 (TP 185, FP 251, FN 38, TN 980) |
+| | flag everything / random | F1 0.266 / 0.203 |
+| BGL k comparison | k=1 / 2 / 3 (used) | F1 0.609 / 0.541 / 0.561 |
+| BGL trend early warning | | 1 warning; 0 of 171 alert runs warned |
+| OpenStack windows (576, 7 positive) | LogPulse | nothing flagged, F1 0 |
+| OpenStack VMs (344, 4 listed) | window detector | TP 0, FP 0, FN 4 |
+| | lifecycle timing | TP 4, FP 11, FN 0, TN 329 (P 0.27, F1 0.42) |
+| OpenStack in-progress (342 VMs) | vs slow build | TP 9, FP 4, FN 0 (P 0.69), median lead 12.4 s |
+| | vs listed VMs | TP 4, FP 9, FN 0 (P 0.31) |
+| BGL prediction (1,025 test, base 0.396). **See 7.1** | gradient boosting (chosen) | PR-AUC 0.357, P 0.33, R 0.32, F1 0.32, FAR 0.43 |
+| | logistic / error threshold | PR-AUC 0.381 / 0.374 |
+| | alert runs warned | 43 of 83 (random expectation 78.7), median lead 5 h |
+| BGL component risk | model / identity only / chance | 0.305 / 0.280 / 0.076 |
+| BGL forecast test MAE | last value / linear / Holt | 2.510 / 3.650 / 3.021 |
+| time to threshold (128 real crossings) | linear / Holt | 14 of 260 / 16 of 202 right |
+| BGL root cause (303 incidents with alerts) | top-1 / top-2 | 225 / 255 |
+| | most errors / always KERNEL | 223 / 193 |
+| OpenStack root cause | slowest step of 4 listed VMs | image to hypervisor start (4); qualitative |
+| Explanations | BGL / OpenStack | 63 (28 followed by an alert) / 13 (9 over limit) |
+| Citation check | BGL / OpenStack | 182 of 182 / 26 of 26 |
+
+## 6. Dashboard and demo
+
+- **Live pages** (`app/day2.py`): Command Center (replay, service map, incident candidates, top
+  recommendations), Incident View (why, timeline, evidence graph, actions with feedback, raw
+  lines), Advisor (chat with tool trace and citations).
+- **Story sections** 1–10 (`app/story.py`), with Day 2 results at the top of Evaluation.
+- **More**: Overview, Replay (precomputed windows), Day 1 Details.
+- **Verdicts** come from `insights.py`; the rating thresholds there are hand-set.
+- **Bundle** (`make demo-bundle`): about 12 MB for five datasets, no raw log files; quotes log lines.
+- **Static backup** (`make viewer-static`) and **summary export** (`make export`).
+- **Docker**: `Dockerfile` and `docker-compose.yml` (dashboard and worker). **Never built**: Docker
+  is not installed here. Their file list and pinned requirements were run in a clean Python 3.14
+  environment: 80 page and dataset combinations and the worker.
+
+## 7. Honest gaps
+
+### 7.1 Results that are weak
+
+- **BGL failure prediction shows no reliable skill.** After the calibration fix, test PR-AUC is
+  0.426 against 0.396 for chance, but validation is below chance and the 90% interval includes zero.
+  Calibrated probabilities are nearly flat, so High, Medium and Low are cuts on very close numbers.
+- BGL forecasting is worse than carrying the last value forward; trend warnings preceded no alert.
+- BGL root cause and correlation purity are barely better than one-line rules.
+- OpenStack window detection finds nothing; the VM result rests on 4 labelled VMs noticed by eye.
+
+### 7.2 Claimed with limits
+
+- The LLM path was tested with a mocked client only. No key was available.
+- Docker never built. `presentation.pptx` never rendered; shapes were only checked to be on the slide.
+- `hdfs`, `apache`, `hadoop` are verified on 2,000-line samples, not full datasets; those datasets
+  have no labels and almost no incident candidates. Eleven other parsers remain unverified.
+- Playbook actions are written by us and were never tried on a real system.
+- Correlation "confidence" is a formula, not a probability. Dependency links are shared ids or
+  co-presence, not a deployment map. No version information exists in either full dataset.
+- The citation check proves the line holds the event's message, not that it supports the claim.
+- Streaming matches batch features on BGL (checked once); its anomaly rule is causal, so it differs
+  from the batch episodes, which are classified after they end.
+
+### 7.3 Fragile or hand-chosen
+
+- **Chosen after seeing results:** VM lifecycle timing, held-out slice by events, k limited to 2 or
+  3, tuned minimum events, p95 latency, stricter resource rule, 30% alarm budget, and in Day 2 the
+  exclusion of request ids living over 10 minutes.
+- Many constants live outside `config.py` (correlation gaps and span, risk budgets, pattern floors,
+  ranking weights, playbook confidence).
+- The tailer does not follow rename-based rotation and keeps no state across restarts.
+- First load of the dashboard on a fresh server takes about 5 s.
+- Threshold sliders score held-out data: for exploring, not tuning.

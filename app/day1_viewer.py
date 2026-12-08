@@ -63,8 +63,8 @@ def logs_tab(name: str, s: dict) -> None:
         st.warning("No event table found; run the pipeline.")
         return
     if sample:
-        st.info("Demo bundle: this table is a sample of the events (first, error, labelled and "
-                "cited lines).")
+        st.info("Demo bundle: this table is a sample of the events (the first rows, error rows "
+                "and labelled rows).")
     cols = st.columns(3)
     filters = {
         "levels": cols[0].multiselect("Level", ["INFO", "WARN", "ERROR", "FATAL", "DEBUG",

@@ -22,4 +22,5 @@ FORMAT = LogFormat(
                r"(?:\[(.*?)\] )?([\w.$\-]+): ?(.*)$"),
     build,
     ("Hadoop", "HDFS_v2"),
+    verified=True,  # every line of the Loghub 2k sample matches its reference parse
 )

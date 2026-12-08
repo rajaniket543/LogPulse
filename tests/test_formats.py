@@ -21,7 +21,7 @@ def read(fixtures, name):
 
 def test_every_format_has_a_fixture_and_only_checked_ones_claim_verification():
     assert {f.name for f in FORMATS} == set(RENDERERS) == set(HINTS)
-    assert {f.name for f in FORMATS if f.verified} == {"openstack", "bgl"}
+    assert {f.name for f in FORMATS if f.verified} == {"openstack", "bgl", "hdfs", "apache", "hadoop"}
 
 
 @pytest.mark.parametrize("name", sorted(HINTS))

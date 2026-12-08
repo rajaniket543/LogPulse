@@ -16,7 +16,12 @@ REPORT_FILES = ["summary.json", "metrics.json", "analysis.json", "agent_trace.js
                 "agent_trace.md", "report.md"]
 PROCESSED_FILES = ["windows.csv", "templates.csv", "health.parquet", "risk_windows.parquet",
                    "rootcause.json", "predictions.json", "prediction.json", "forecast.json",
-                   "vm_risk.json", "vm_lifecycle.csv", "vm_lifecycle.json"]
+                   "vm_risk.json", "vm_lifecycle.csv", "vm_lifecycle.json", "anomalies.json",
+                   "early_warnings.json", "agg_components.parquet", "window_scores.parquet",
+                   "detector.json", "latency.json", "vm_steps.json", "data_quality.json",
+                   "query_check.json", "services.json", "correlations.json", "timelines.parquet",
+                   "recommendations.json", "levels.json", "command_center.json", "stream_slice.parquet",
+                   "stream_meta.json", "model.joblib"]
 
 sys.path.insert(0, str(ROOT / "app"))
 import viewer_data as data  # noqa: E402
@@ -60,6 +65,7 @@ def main() -> None:
         print(f"{name}: event sample {rows:,} of {total:,} rows")
     for file in ("day1_summary.md", "candidate_signals.md"):
         copy(ROOT / "reports" / file, OUT / "reports" / file)
+    copy(ROOT / "docs" / "ARCHITECTURE.md", OUT / "docs" / "ARCHITECTURE.md")
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) / 1e6
     print(f"wrote {OUT.relative_to(ROOT)}: {size:.1f} MB")
     if size > LIMIT_MB:

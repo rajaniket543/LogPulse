@@ -1,0 +1,49 @@
+{
+ "dataset": "Hadoop",
+ "engine": "LangGraph",
+ "evaluation": {
+  "mode": "synthetic",
+  "burst": {
+   "label": "synthetic",
+   "start": "2015-10-18 18:06:20",
+   "windows": 3,
+   "errors_added_per_window": 30,
+   "detected": true,
+   "delay_windows": 0
+  },
+  "ramp": {
+   "label": "synthetic",
+   "start": "2015-10-18 18:08:38",
+   "windows": 24,
+   "peak_errors_added": 30,
+   "detected_as_anomaly": true,
+   "windows_before_peak_detected": 21,
+   "early_warning": false,
+   "early_warning_lead_windows": null,
+   "early_warning_lead": null
+  },
+  "control_anomalies": 3,
+  "injected_events": 843
+ },
+ "rootcause": {},
+ "correlation": {
+  "candidates": 1,
+  "evaluation": {}
+ },
+ "recommendations": {
+  "count": 3,
+  "rules_used": [
+   "new-messages",
+   "retries-timeouts",
+   "review-evidence"
+  ]
+ },
+ "predictions": {
+  "count": 3,
+  "correct": 0
+ },
+ "citations": {
+  "cited": 9,
+  "unverified": 0
+ }
+}

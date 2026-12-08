@@ -80,6 +80,15 @@ def _year_from_name(path: Path) -> Optional[int]:
     return int(m.group(1)) if m else None
 
 
+def _in_trace(record, pending: Optional[dict[str, Any]]) -> bool:
+    """A stack-trace line that is a log record of its own (OpenStack writes them that way)."""
+    if pending is None or not record.bare:
+        return False
+    same = (record.ts == pending["ts"] and record.pid == pending["pid"]
+            and record.component == pending["component"])
+    return same and (pending.get("_trace", False) or record.message.startswith("Traceback ("))
+
+
 def parse_file(path: Path, rel: str, dataset: str, fmt, cfg: Config, labeler: Labeler,
                stats: Counter, start_line: int, quota: int,
                window: Optional[TimeSlice]) -> Iterator[dict[str, Any]]:
@@ -97,6 +106,14 @@ def parse_file(path: Path, rel: str, dataset: str, fmt, cfg: Config, labeler: La
         if line is None:
             continue
         record = fmt.parse(line, ctx)
+        if record is not None and _in_trace(record, pending):
+            if len(pending["message"]) < MAX_MESSAGE:
+                part = record.message.strip()
+                if part:
+                    pending["message"] = (pending["message"] + " | " + part)[:MAX_MESSAGE]
+            pending["_trace"] = True
+            stats["continuation"] += 1
+            continue
         if fmt is GENERIC and record is not None and record.ts is None:
             if pending is not None and pending["ts"] is not None and CONTINUATION_RE.match(line):
                 record = None

@@ -7,10 +7,14 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+from plotly.offline import get_plotlyjs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import charts_ui  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import day2  # noqa: E402
+import story  # noqa: E402
 import viewer_data as data  # noqa: E402
+from story_view import HtmlView  # noqa: E402
 
 ROWS_PER_GROUP = 100
 STYLE = """body{font:14px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:12px;
@@ -22,7 +26,9 @@ vertical-align:top;font-size:12px}pre{background:#f9f9f9;padding:8px;overflow:au
 img{max-width:100%}details{margin:6px 0}.warn{border-left:4px solid #fbb315;padding:4px 10px}
 input{padding:6px;width:320px}"""
 SCRIPT = """function show(g,i){document.querySelectorAll('[data-g="'+g+'"]').forEach(function(e){
-e.classList.toggle('on',e.dataset.i==i)})}
+e.classList.toggle('on',e.dataset.i==i)});fit()}
+function fit(){document.querySelectorAll('.js-plotly-plot').forEach(function(p){
+if(p.offsetParent){Plotly.Plots.resize(p)}})}
 function find(input){var q=input.value.toLowerCase();
 input.parentNode.querySelectorAll('tbody tr').forEach(function(r){
 r.style.display=r.textContent.toLowerCase().indexOf(q)<0?'none':''})}"""
@@ -56,7 +62,7 @@ def evidence(item: dict) -> str:
 
 def log_sample(name: str) -> str:
     """The structured table is a sample here: first rows, errors and labelled rows."""
-    events = str(data.PROCESSED / name / "events.parquet")
+    events = str(data.events_file(name)[0])
     parts = []
     for filters in ({}, {"levels": ["ERROR", "FATAL"]}, {"labelled": True}):
         counts = data.match_counts(events, filters)
@@ -70,49 +76,26 @@ def log_sample(name: str) -> str:
             f"{table(frame[columns])}</div>")
 
 
-def agent_pages(name: str) -> dict[str, str]:
-    """Overview, predictions, root cause and agent run, when the analysis has been run."""
-    analysis = data.report_part(name, "analysis.json")
-    table_ = data.parquet(name, "health.parquet")
-    if analysis is None or table_ is None:
+def story_pages(name: str, datasets: list[dict]) -> dict[str, str]:
+    """The ten story sections, with every picker at its default."""
+    current = next((d for d in datasets if d["name"] == name), None)
+    if current is None:
         return {}
-    busy = table_[table_["events"] > 0].sort_values(["risk", "errors"], ascending=False)
-    now = table_[table_["window"] == busy.iloc[0]["window"]]
-    starts = data.windows(name)["start"].reset_index(drop=True)
-    overview = (f"<p>Service state at the highest-risk moment, {esc(starts.iloc[int(busy.iloc[0]['window'])])}."
-                f"</p>{charts_ui.tiles(now, table_['risk_kind'].iloc[0])}")
-    metrics = data.part(name, "prediction.json")
-    predictions = (data.part(name, "predictions.json") or {}).get("predictions", [])
-    body = ""
-    if metrics:
-        chosen = metrics["models"][metrics["chosen"]]
-        body += (f'<p class="warn">Test PR-AUC {chosen["test_pr_auc"]:.3f} against '
-                 f'{metrics["base_rate_test"]:.3f} for chance ({esc(metrics["skill"])}).</p>')
-        rows = {n: {**v["test"], "pr_auc": v["test_pr_auc"]} for n, v in metrics["models"].items()}
-        rows.update(metrics["baselines"])
-        body += table(pd.DataFrame(rows).T[["pr_auc", "precision", "recall", "f1",
-                                            "false_alarm_rate"]].astype(float), True)
-    if vm := data.part(name, "vm_risk.json"):
-        body += ('<p class="warn">Only 4 VMs are labelled: a promising signal, not an accuracy '
-                 "claim.</p>" + table(pd.DataFrame(
-                     {"slow build": vm["predicting_slow_build"], "listed VMs": vm["against_labels"]}).T, True))
-    for p in predictions[-20:][::-1]:
-        lines_ = "\n".join(f"{e['ref']}  {e['text']}" for e in p["evidence"])
-        body += (f"<details><summary>{esc(p['id'])} {esc(p['time'])}: {esc(p['headline'])}</summary>"
-                 f"<p>{esc(p['reliability'])}</p><b>Why</b><ul>"
-                 + "".join(f"<li>{esc(w['text'])}</li>" for w in p["why"])
-                 + "</ul><b>What next (suggestions)</b><ul>"
-                 + "".join(f"<li>{esc(a)}</li>" for a in p["actions"])
-                 + f"</ul><p>Path: {esc(' -> '.join(p['graph_path']))}</p><pre>{esc(lines_)}</pre>"
-                 f"<p>Outcome: {esc(p['outcome'])}</p></details>")
-    rootcause = data.part(name, "rootcause.json") or {}
-    causes = f"<pre>{esc(rootcause.get('validation'))}</pre>"
-    for item in (rootcause.get("vm_incidents", []) + rootcause.get("incidents", []))[:15]:
-        causes += (f"<details><summary>{esc(item['id'])} {esc(item['title'])}</summary>"
-                   f"{table(pd.DataFrame(item['ranking'][:5]))}</details>")
-    steps = data.report_part(name, "agent_trace.json") or []
-    return {"Overview": overview, "Predictions": body, "Root Cause": causes,
-            "Agent Run": table(pd.DataFrame(steps)[["step", "agent", "action", "reason"]])}
+    pages = {}
+    extra = day2.load(name)
+    for title, build_page in (("Command Center", day2.command_center),
+                              ("Incident View", day2.incident_view), ("Advisor", day2.advisor_page)):
+        if extra["services"] is not None:
+            view = HtmlView(f"{name}-{title[:3]}")
+            build_page(view, name, extra, current)
+            pages[title] = view.html()
+    for number, (title, build_section) in enumerate(story.SECTIONS, 1):
+        view = HtmlView(f"{name}-{number}")
+        if title == "Evaluation":
+            day2.evaluation_extra(view, current, datasets)
+        build_section(view, current, datasets)
+        pages[f"{number}. {title}"] = view.html()
+    return pages
 
 
 def dataset_page(name: str) -> dict[str, str]:
@@ -179,24 +162,72 @@ def tabs(group: str, titles: list[str], bodies: list[str]) -> str:
     return f"<nav>{nav}</nav>{panes}"
 
 
+def document(title: str, body: str) -> str:
+    """Self-contained page: styles, the plotting library and the content, no network."""
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f"<title>{esc(title)}</title><style>{STYLE}</style>"
+            f"<script>{get_plotlyjs()}</script></head><body>{body}<script>{SCRIPT}</script>"
+            "</body></html>")
+
+
+def story_data() -> list[dict]:
+    loaded = [story.load(n) for n in data.datasets()]
+    return [d for d in loaded if story.ready(d)]
+
+
 def build() -> Path:
     names = data.datasets()
     if not names:
-        raise SystemExit("No reports found. Run `make day1` first.")
+        raise SystemExit("No reports found. Run `make analyze` first.")
+    datasets = story_data()
     bodies = []
     for name in names:
-        pages = dataset_page(name)
-        pages = {**agent_pages(name), **pages}
+        details = {f"Day 1: {title}": body for title, body in dataset_page(name).items()}
+        pages = {**story_pages(name, datasets), **details}
         bodies.append(tabs(f"t-{name}", list(pages), list(pages.values())))
     out = data.REPORTS / "day1_viewer.html"
-    out.write_text(
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-        f"<title>LogPulse Day 1</title><style>{STYLE}</style></head><body>"
-        f"<h1>LogPulse: Day 1 log analysis</h1>{tabs('dataset', names, bodies)}"
-        f"<script>{SCRIPT}</script></body></html>", encoding="utf-8")
+    out.write_text(document("LogPulse", "<h1>LogPulse</h1>" + tabs("dataset", names, bodies)),
+                   encoding="utf-8")
     return out
 
 
+def export_summary(name: str) -> list[Path]:
+    """Section 1 for one dataset as HTML, and as a one-page PDF when Chrome is available."""
+    datasets = story_data()
+    current = next((d for d in datasets if d["name"] == name), None)
+    if current is None:
+        raise SystemExit(f"{name} is not analysed. Run: python -m logpulse analyze --dataset {name}")
+    view = HtmlView(f"export-{name}")
+    story.summary_section(view, current, [current])
+    out = data.REPORTS / f"summary_{name}.html"
+    out.write_text(document(f"LogPulse summary: {name}",
+                            f"<h1>LogPulse summary: {esc(name)}</h1>{view.html()}"),
+                   encoding="utf-8")
+    written = [out]
+    try:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_page(viewport={"width": 1000, "height": 1400})
+            page.goto(out.as_uri())
+            page.wait_for_timeout(1500)
+            height = page.evaluate("document.documentElement.scrollHeight")
+            pdf = out.with_suffix(".pdf")
+            page.pdf(path=str(pdf), width="1040px", height=f"{height + 60}px",
+                     print_background=True, margin={"left": "20px", "right": "20px"},
+                     page_ranges="1")
+            browser.close()
+        written.append(pdf)
+    except Exception as error:  # no playwright or Chrome: the HTML is still complete
+        print(f"PDF not written ({type(error).__name__})", file=sys.stderr)
+    return written
+
+
 if __name__ == "__main__":
-    path = build()
-    print(f"wrote {path} ({path.stat().st_size / 1e6:.1f} MB)")
+    if len(sys.argv) > 2 and sys.argv[1] == "--summary":
+        for path in export_summary(sys.argv[2]):
+            print(path)
+    else:
+        path = build()
+        print(f"wrote {path} ({path.stat().st_size / 1e6:.1f} MB)")

@@ -1,0 +1,168 @@
+{
+ "dataset": "Apache",
+ "schema_version": 3,
+ "grid": {
+  "unit": "seconds",
+  "width": 300.0,
+  "n": 463,
+  "window": "5.0 min"
+ },
+ "time_range": [
+  "2005-12-04 04:45:00",
+  "2005-12-05 19:20:00"
+ ],
+ "levels": {
+  "INFO": 1405,
+  "ERROR": 595
+ },
+ "components": {
+  "jk2_init": 848,
+  "workerEnv.init": 569,
+  "mod_jk": 551,
+  "apache": 32
+ },
+ "n_components": 4,
+ "trends": {
+  "volume": {
+   "median": 10.0,
+   "first_quarter": 5.113043478260869,
+   "last_quarter": 5.460869565217391
+  },
+  "error_rate": {
+   "median": 0.3333333333333333,
+   "first_quarter": 0.13378734531571598,
+   "last_quarter": 0.18139342888905413
+  },
+  "warn_rate": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "key_rate": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "new_templates": {
+   "median": 0.0,
+   "first_quarter": 0.034782608695652174,
+   "last_quarter": 0.0
+  },
+  "restarts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "timeouts": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "retries": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "connection_failures": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "slow_requests": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  },
+  "resource_pressure": {
+   "median": 0.0,
+   "first_quarter": 0.0,
+   "last_quarter": 0.0
+  }
+ },
+ "transient_spikes": 1,
+ "evaluation": {
+  "mode": "synthetic",
+  "burst": {
+   "label": "synthetic",
+   "start": "2005-12-05 00:00:00",
+   "windows": 3,
+   "errors_added_per_window": 30,
+   "detected": true,
+   "delay_windows": 0
+  },
+  "ramp": {
+   "label": "synthetic",
+   "start": "2005-12-05 09:40:00",
+   "windows": 24,
+   "peak_errors_added": 30,
+   "detected_as_anomaly": true,
+   "windows_before_peak_detected": 21,
+   "early_warning": false,
+   "early_warning_lead_windows": null,
+   "early_warning_lead": null
+  },
+  "control_anomalies": 3,
+  "injected_events": 465
+ },
+ "runtime": {
+  "seconds": 0.5,
+  "peak_memory_mb": 302
+ },
+ "split": {
+  "kind": "all",
+  "cutoff": null,
+  "fit_files": [],
+  "partial_file": null,
+  "description": "all data (no held-out part)"
+ },
+ "parse": {
+  "lines_processed": 2000,
+  "lines_total": 2000,
+  "events": 2000,
+  "parse_rate": 1.0,
+  "unparsed": 0,
+  "cleaning": {
+   "removed_empty": 0,
+   "removed_banner": 0,
+   "cleaned_control": 0,
+   "cleaned_whitespace": 0
+  },
+  "label_kind": "none",
+  "file_ranges": {
+   "Apache_2k.log": [
+    "2005-12-04 04:47:44",
+    "2005-12-05 19:15:57"
+   ]
+  }
+ },
+ "templates": {
+  "engine": "drain3",
+  "templates": 6,
+  "key_event_templates": 0,
+  "event_types": {
+   "error": 595,
+   "warning": 0,
+   "restart": 0,
+   "timeout": 0,
+   "retry": 0,
+   "connection_failure": 0,
+   "slow_request": 0,
+   "resource_pressure": 0
+  }
+ },
+ "anomalies": {
+  "total": 3,
+  "by_type": {
+   "error spike": 3,
+   "response-time increase": 0,
+   "resource-pressure (proxy)": 0,
+   "volume/novelty change": 0
+  }
+ },
+ "trend_warnings": 0,
+ "prediction_evaluation": null,
+ "correlation_evaluation": {
+  "candidates": 0,
+  "evaluation": {}
+ }
+}
